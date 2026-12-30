@@ -2515,6 +2515,8 @@
           stealCooldown: 0,
           stealImmunity: 0,
           stealLunge: 0,
+          stealAnim: 0, // arm swipe animation after steal attempt
+          shootFollow: 0, // arm follow-through after shot release
           speedFactor: 1, // CPU difficulty movement multiplier
           charging: false,
           charge: 0,
@@ -2925,6 +2927,7 @@
           pl.afterimages = [];
           pl.buffJumpTimer = 0; pl.buffSpeedTimer = 0;
           pl.stealCooldown = 0; pl.stealImmunity = 0; pl.stealLunge = 0;
+          pl.stealAnim = 0; pl.shootFollow = 0;
           pl.coyoteTimer = 0; pl.jumpBuffer = 0;
           pl.scaleX = 1; pl.scaleY = 1;
         };
@@ -3342,15 +3345,18 @@
 
         pl.charging = false;
         pl.charge = 0;
+        pl.shootFollow = 0.34;
         AudioFX.playShoot();
         burstParticles(startX, startY, 6, ['#FFFFFF', '#FFBA20'], 120, 5, 0.28, 120);
       }
 
       function attemptSteal(attacker, defender) {
+        // Always animate the steal gesture, even if the attempt cannot succeed
+        attacker.stealAnim = 0.30;
+        attacker.stealLunge = 0.16;
         if (ball.holder !== defender.side) return;
         if (attacker.stealCooldown > 0 || defender.stealImmunity > 0) return;
         if (defender.superActive) return;
-        attacker.stealLunge = 0.16;
         const dx = Math.abs(attacker.x - defender.x);
         const dy = Math.abs(attacker.y - defender.y);
         if (dx < 92 && dy < 96) {
@@ -3462,6 +3468,8 @@
         if (pl.stealCooldown > 0) pl.stealCooldown = Math.max(0, pl.stealCooldown - dt);
         if (pl.stealImmunity > 0) pl.stealImmunity = Math.max(0, pl.stealImmunity - dt);
         if (pl.stealLunge > 0) pl.stealLunge = Math.max(0, pl.stealLunge - dt);
+        if (pl.stealAnim > 0) pl.stealAnim = Math.max(0, pl.stealAnim - dt);
+        if (pl.shootFollow > 0) pl.shootFollow = Math.max(0, pl.shootFollow - dt);
         if (pl.buffJumpTimer > 0) pl.buffJumpTimer = Math.max(0, pl.buffJumpTimer - dt);
         if (pl.buffSpeedTimer > 0) pl.buffSpeedTimer = Math.max(0, pl.buffSpeedTimer - dt);
 
@@ -4108,6 +4116,85 @@
         ctx.restore();
       }
 
+      // Procedural cartoon arm overlay so shot charging/release and steal attempts
+      // are clearly visible on every champion (both human and CPU).
+      function drawPlayerActionArm(pl, drawW, drawH, ch) {
+        const skin = (ch && ch.skin) || '#F1C6A7';
+        const outline = '#1A0E0A';
+        const armW = Math.max(6, drawH * 0.078);
+        const handR = Math.max(4, drawH * 0.052);
+        const sx = drawW * 0.09;
+        const sy = -drawH * 0.435;
+        let ex, ey, hx, hy, show = false, swipe = 0;
+
+        if (pl.stealAnim > 0) {
+          const k = Math.min(1, Math.max(0, 1 - pl.stealAnim / 0.30));
+          let reach;
+          if (k < 0.32) {
+            const t = k / 0.32;
+            reach = 1 - Math.pow(1 - t, 3);
+          } else {
+            const t = (k - 0.32) / 0.68;
+            reach = 1 - (t * t * (3 - 2 * t));
+          }
+          ex = sx + 6 + reach * 18;
+          ey = sy + 8 - reach * 6;
+          hx = sx + 8 + reach * 40;
+          hy = sy + 3 - reach * 7;
+          swipe = reach;
+          show = true;
+        } else if (pl.shootFollow > 0) {
+          const k = Math.min(1, Math.max(0, 1 - pl.shootFollow / 0.34));
+          const e = 1 - Math.pow(1 - k, 2.2);
+          ex = sx + 15 + e * 3;
+          ey = sy - 17 - (1 - e) * 8;
+          hx = sx + 23 + e * 13;
+          hy = sy - 52 + e * 24;
+          show = true;
+        } else if (pl.charging) {
+          const chg = Math.min(1, Math.max(0, pl.charge));
+          const tremble = Math.sin(worldTime * 42) * (0.5 + chg * 1.2);
+          ex = sx + 10 + chg * 5;
+          ey = sy - 9 - chg * 9;
+          hx = sx + 12 + chg * 10 + tremble;
+          hy = sy - 28 - chg * 23;
+          show = true;
+        }
+        if (!show) return;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Small motion streaks while the steal arm snaps forward
+        if (swipe > 0.45) {
+          ctx.strokeStyle = `rgba(255,255,255,${0.75 * swipe})`;
+          ctx.lineWidth = 2.2;
+          const lx = hx - 8, ly = hy;
+          ctx.beginPath(); ctx.moveTo(lx, ly - 10); ctx.lineTo(lx + 10, ly - 12); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(lx, ly + 8); ctx.lineTo(lx + 9, ly + 9); ctx.stroke();
+        }
+
+        // Arm: dark outline first, then skin fill over it
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = armW + 3.6;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(ex, ey, hx, hy); ctx.stroke();
+        ctx.strokeStyle = skin;
+        ctx.lineWidth = armW;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(ex, ey, hx, hy); ctx.stroke();
+
+        // Hand
+        ctx.fillStyle = skin;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(hx, hy, handR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(26,14,10,0.5)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(hx + handR * 0.18, hy + handR * 0.05, handR * 0.55, -0.5, 0.9); ctx.stroke();
+
+        ctx.restore();
+      }
+
       function drawPlayerSprite(pl) {
         const ch = ROSTER[pl.charIdx];
         const sp = sprites[ch.id];
@@ -4192,7 +4279,13 @@
           ctx.beginPath(); ctx.ellipse(0, -drawH * 0.5, drawW * 0.65, drawH * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.scale(pl.facing, 1);
+        const lungeK = pl.stealLunge > 0 ? Math.sin((pl.stealLunge / 0.16) * Math.PI) : 0;
+        if (lungeK > 0) {
+          ctx.translate(lungeK * 5, 0);
+          ctx.rotate(lungeK * 0.075);
+        }
         ctx.drawImage(profileSprite, -drawW / 2, -drawH, drawW, drawH);
+        if (!s) drawPlayerActionArm(pl, drawW, drawH, ch);
         ctx.restore();
 
         // Speech bubble for L'uomo saggio
