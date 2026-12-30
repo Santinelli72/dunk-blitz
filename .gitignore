@@ -1,0 +1,25 @@
+# File di sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# File temporanei e log
+*.log
+*.tmp
+*.bak
+*.swp
+.env*
+!.env.example
+
+# Dipendenze e build
+node_modules/
+build/
+dist/
+coverage/
+
+# Esportazioni temporanee Stitch / AI Studio non usate da index.html
+.aistudio/
+public/assets/aistudio/
+code_*.html
+stitch_*/
