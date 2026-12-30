@@ -1014,13 +1014,13 @@
     .touch-group {
       display: flex;
       align-items: center;
-      gap: clamp(10px, 2vw, 22px);
+      gap: clamp(12px, 2.4vw, 26px);
       pointer-events: auto;
     }
 
     .touch-btn {
-      width: clamp(62px, 11.5vh, 88px);
-      height: clamp(62px, 11.5vh, 88px);
+      width: clamp(68px, 13vh, 92px);
+      height: clamp(68px, 13vh, 92px);
       border-radius: 9999px;
       border: 4px solid rgba(26, 14, 10, 0.9);
       background: rgba(255, 255, 255, 0.62);
@@ -1032,19 +1032,30 @@
       justify-content: center;
       gap: 1px;
       font-family: var(--font-display);
-      font-size: clamp(9px, 1.15vw, 12px);
+      font-size: clamp(10px, 1.3vw, 14px);
       text-transform: uppercase;
       touch-action: none;
       cursor: pointer;
       transition: transform 60ms ease-out, background 60ms ease-out;
     }
-    .touch-btn.jump-btn { background: rgba(255, 186, 32, 0.78); }
+    .touch-btn.move-btn {
+      width: clamp(78px, 15.5vh, 108px);
+      height: clamp(78px, 15.5vh, 108px);
+    }
+    .touch-btn.move-btn svg { width: 42px; height: 42px; }
+    .touch-btn.jump-btn {
+      width: clamp(72px, 14vh, 98px);
+      height: clamp(72px, 14vh, 98px);
+      background: rgba(255, 186, 32, 0.78);
+    }
+    .touch-btn.jump-btn svg { width: 32px; height: 32px; }
     .touch-btn.shoot-btn {
-      width: clamp(72px, 13.5vh, 104px);
-      height: clamp(72px, 13.5vh, 104px);
+      width: clamp(82px, 16vh, 112px);
+      height: clamp(82px, 16vh, 112px);
       background: rgba(255, 90, 31, 0.84);
       color: #FFFFFF;
     }
+    .touch-btn.shoot-btn svg { width: 36px; height: 36px; }
     .touch-btn.pressed {
       transform: translateY(4px) scale(0.95);
       background: rgba(255, 255, 255, 0.92);
@@ -1634,21 +1645,21 @@
     <!-- Bottom Multi-Touch Controls -->
     <div class="touch-controls">
       <div class="touch-group">
-        <button id="touchLeft" type="button" class="touch-btn" aria-label="Muovi a sinistra">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <button id="touchLeft" type="button" class="touch-btn move-btn" aria-label="Muovi a sinistra">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         </button>
-        <button id="touchRight" type="button" class="touch-btn" aria-label="Muovi a destra">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <button id="touchRight" type="button" class="touch-btn move-btn" aria-label="Muovi a destra">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </button>
       </div>
 
       <div class="touch-group">
         <button id="touchJump" type="button" class="touch-btn jump-btn" aria-label="Salto">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
           <span>SALTO</span>
         </button>
         <button id="touchShoot" type="button" class="touch-btn shoot-btn" aria-label="Tiro o Ruba">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M6 6c3 3 3 9 0 12M18 6c-3 3-3 9 0 12"/></svg>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M6 6c3 3 3 9 0 12M18 6c-3 3-3 9 0 12"/></svg>
           <span id="touchShootLabel">TIRO</span>
         </button>
       </div>
@@ -1819,7 +1830,9 @@
         GRAVITY: 1920,
         PLAYER_SPEED: 380,
         JUMP_VEL: -720,
-        SUPER_CHARGE_SEC: 10,
+        SUPER_CHARGE_POSSESSION_SEC: 9,
+        SUPER_CHARGE_IDLE_SEC: 30,
+        SUPER_BASKET_BONUS: 0.15,
         STEAL_LOCK_SEC: 0.8,
         MATCH_SEC: 60,
         PLAYER_W: 78,
@@ -2145,6 +2158,31 @@
         }
       }
 
+      // High-quality stepwise downscale (mipmap-like) so large source PNGs stay crisp
+      // when drawn at small in-game sizes instead of aliasing with a single bilinear sample.
+      function makeDisplaySprite(srcCanvas, targetH) {
+        if (!srcCanvas || srcCanvas.height <= targetH) return srcCanvas;
+        let cur = srcCanvas;
+        while (cur.height > targetH * 2) {
+          const next = document.createElement('canvas');
+          next.height = Math.max(1, Math.round(cur.height / 2));
+          next.width = Math.max(1, Math.round((cur.width * next.height) / cur.height));
+          const nc = next.getContext('2d');
+          nc.imageSmoothingEnabled = true;
+          nc.imageSmoothingQuality = 'high';
+          nc.drawImage(cur, 0, 0, next.width, next.height);
+          cur = next;
+        }
+        const out = document.createElement('canvas');
+        out.height = targetH;
+        out.width = Math.max(1, Math.round((cur.width * targetH) / cur.height));
+        const oc = out.getContext('2d');
+        oc.imageSmoothingEnabled = true;
+        oc.imageSmoothingQuality = 'high';
+        oc.drawImage(cur, 0, 0, out.width, out.height);
+        return out;
+      }
+
       function makeCartoonChar(char, isProfile) {
         const c = document.createElement('canvas');
         c.width = 160; c.height = 240;
@@ -2311,6 +2349,8 @@
           sprites[ch.id] = {
             front,
             profile,
+            frontDraw: front,
+            profileDraw: profile,
             frontUrl: front.toDataURL('image/png'),
           };
         });
@@ -2338,6 +2378,7 @@
               sprites[ch.id] = {
                 ...sprites[ch.id],
                 front: tFront,
+                frontDraw: makeDisplaySprite(tFront, 384),
                 frontUrl,
               };
               if (onUpdate) onUpdate();
@@ -2354,6 +2395,7 @@
               sprites[ch.id] = {
                 ...sprites[ch.id],
                 profile: tSide,
+                profileDraw: makeDisplaySprite(tSide, 512),
               };
               if (onUpdate) onUpdate();
             }
@@ -2450,9 +2492,10 @@
           stealCooldown: 0,
           stealImmunity: 0,
           stealLunge: 0,
+          speedFactor: 1, // CPU difficulty movement multiplier
           charging: false,
           charge: 0,
-          superCharge: 0, // 0..1 (10s cumulative possession)
+          superCharge: 0, // 0..1 (fills faster with possession, slower without)
           superArmed: false, // flames active until touching ball
           superActive: null, // { id, t, dur, startX, startY, phase, fired, extra }
           buffJumpTimer: 0, // NBA 5s
@@ -2503,6 +2546,7 @@
         chargeTarget: 0.65,
         holdTime: 0,
         stealTimer: 0,
+        blockTimer: 0,
         superDelay: 0,
       };
 
@@ -2614,7 +2658,9 @@
       // 7. DOM REFS & UI SYNC
       // ============================================================
       const canvas = document.getElementById('gameCanvas');
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       const screens = {
         menu: document.getElementById('screenMenu'),
         select: document.getElementById('screenSelect'),
@@ -2831,14 +2877,35 @@
       // 8. MATCH FLOW
       // ============================================================
       function resetPositionsForTipoff() {
-        p1.x = 420; p1.y = COURT.GROUND_Y; p1.vx = 0; p1.vy = 0; p1.facing = 1; p1.onGround = true;
-        p1.charging = false; p1.charge = 0; p1.muscleScale = 1;
-        cpu.x = 860; cpu.y = COURT.GROUND_Y; cpu.vx = 0; cpu.vy = 0; cpu.facing = -1; cpu.onGround = true;
-        cpu.charging = false; cpu.charge = 0; cpu.muscleScale = 1;
+        const resetPlayer = (pl, x, facing) => {
+          pl.x = x; pl.y = COURT.GROUND_Y; pl.vx = 0; pl.vy = 0;
+          pl.facing = facing; pl.onGround = true;
+          pl.charging = false; pl.charge = 0;
+          pl.superActive = null; pl.muscleScale = 1;
+          pl.afterimages = [];
+          pl.buffJumpTimer = 0; pl.buffSpeedTimer = 0;
+          pl.stealCooldown = 0; pl.stealImmunity = 0; pl.stealLunge = 0;
+          pl.coyoteTimer = 0; pl.jumpBuffer = 0;
+          pl.scaleX = 1; pl.scaleY = 1;
+        };
+        resetPlayer(p1, 420, 1);
+        resetPlayer(cpu, 860, -1);
         ball.x = COURT.MID_X; ball.y = 128; ball.vx = 0; ball.vy = 0;
         ball.holder = null; ball.inShot = false; ball.shooter = null;
         ball.hasPassedRim = false; ball.scored = false;
+        ball.lastTouch = null;
         ball.pickupCooldown = 0.08; ball.blockCooldown = 0;
+        // Cancel lingering super-move projectiles/trails so play restarts cleanly from center
+        resetTimer = 0;
+        projectiles = [];
+        splats = [];
+        cpuAI.wantShoot = false;
+        cpuAI.chargeTarget = 0.65;
+        cpuAI.holdTime = 0;
+        cpuAI.decisionTimer = 0;
+        cpuAI.stealTimer = 0;
+        cpuAI.blockTimer = 0;
+        cpuAI.superDelay = 0;
       }
 
       function startMatch() {
@@ -2941,12 +3008,17 @@
       // 9. SCORE, SHOOTING, STEALING & ALL 10 SUPER MOVES
       // ============================================================
       function registerBasket(side, pts) {
-        if (ball.scored) return;
+        if (ball.scored || resetTimer > 0) return;
         ball.scored = true;
         ball.holder = null;
         ball.inShot = false;
+        projectiles = [];
         if (side === 'p1') p1Score += pts;
         else cpuScore += pts;
+
+        // Every basket grants +15% super bar to the scoring player
+        const scorer = side === 'p1' ? p1 : cpu;
+        scorer.superCharge = Math.min(1, scorer.superCharge + COURT.SUPER_BASKET_BONUS);
 
         if (side === 'p1') netSway.rightV = 16;
         else netSway.leftV = -16;
@@ -3192,7 +3264,12 @@
         const side = pl.side;
         const val = computeShotValue(pl.x, side);
         const targetX = side === 'p1' ? COURT.RIGHT_HOOP_X : COURT.LEFT_HOOP_X;
-        const prob = guaranteed ? 1.0 : computeMakeProb(pl.x, side, chargeVal, !pl.onGround);
+        let prob = guaranteed ? 1.0 : computeMakeProb(pl.x, side, chargeVal, !pl.onGround);
+        if (!guaranteed && side === 'cpu') {
+          const diff = getActiveDifficulty();
+          const makeFactor = diff === 'Facile' ? 0.60 : diff === 'Normale' ? 0.78 : 0.92;
+          prob *= makeFactor;
+        }
         const willMake = guaranteed || Math.random() < prob;
 
         ball.holder = null;
@@ -3260,9 +3337,16 @@
       // ============================================================
       function updateCPUAI(dt) {
         const diff = getActiveDifficulty();
-        const speedMult = diff === 'Facile' ? 0.78 : diff === 'Normale' ? 0.94 : 1.06;
-        const reactRate = diff === 'Facile' ? 0.34 : diff === 'Normale' ? 0.18 : 0.09;
-        const shootRange = diff === 'Facile' ? 420 : diff === 'Normale' ? 560 : 720;
+        const speedFactor = diff === 'Facile' ? 0.72 : diff === 'Normale' ? 0.84 : 0.96;
+        cpu.speedFactor = speedFactor;
+        const reactRate = diff === 'Facile' ? 0.42 : diff === 'Normale' ? 0.24 : 0.12;
+        const shootRange = diff === 'Facile' ? 340 : diff === 'Normale' ? 460 : 640;
+        const shootChance = diff === 'Facile' ? 0.10 : diff === 'Normale' ? 0.15 : 0.22;
+        const chargeJitter = diff === 'Facile' ? 0.32 : diff === 'Normale' ? 0.18 : 0.10;
+        const stealInterval = diff === 'Facile' ? 1.8 : diff === 'Normale' ? 1.2 : 0.7;
+        const stealChance = diff === 'Facile' ? 0.30 : diff === 'Normale' ? 0.45 : 0.65;
+        const blockInterval = diff === 'Facile' ? 2.2 : diff === 'Normale' ? 1.4 : 0.8;
+        const blockChance = diff === 'Facile' ? 0.35 : diff === 'Normale' ? 0.55 : 0.75;
 
         const out = { left: false, right: false, jump: false, shoot: false };
         if (cpu.superActive || resetTimer > 0) return out;
@@ -3270,7 +3354,7 @@
         // Arm super move when ready
         if (cpu.superCharge >= 1 && !cpu.superArmed) {
           cpuAI.superDelay += dt;
-          const threshold = diff === 'Facile' ? 2.5 : diff === 'Normale' ? 1.0 : 0.25;
+          const threshold = diff === 'Facile' ? 5.0 : diff === 'Normale' ? 2.8 : 1.0;
           if (cpuAI.superDelay >= threshold) {
             cpuAI.superDelay = 0;
             armSuperMove(cpu);
@@ -3278,6 +3362,8 @@
         }
 
         cpuAI.decisionTimer -= dt;
+        if (cpuAI.stealTimer > 0) cpuAI.stealTimer = Math.max(0, cpuAI.stealTimer - dt);
+        if (cpuAI.blockTimer > 0) cpuAI.blockTimer = Math.max(0, cpuAI.blockTimer - dt);
         const distToP1 = Math.abs(cpu.x - p1.x);
 
         if (ball.holder === 'cpu') {
@@ -3285,9 +3371,9 @@
           const distToHoop = Math.abs(cpu.x - COURT.LEFT_HOOP_X);
           if (!cpu.charging && cpuAI.decisionTimer <= 0) {
             cpuAI.decisionTimer = reactRate;
-            if (distToHoop < shootRange && Math.random() < (diff === 'Facile' ? 0.09 : diff === 'Normale' ? 0.15 : 0.22)) {
+            if (distToHoop < shootRange && Math.random() < shootChance) {
               cpuAI.wantShoot = true;
-              cpuAI.chargeTarget = Math.max(0.32, Math.min(0.84, 0.42 + (distToHoop / 1000) * 0.36 + (Math.random() - 0.5) * (diff === 'Facile' ? 0.26 : 0.1)));
+              cpuAI.chargeTarget = Math.max(0.30, Math.min(0.84, 0.42 + (distToHoop / 1000) * 0.36 + (Math.random() - 0.5) * chargeJitter));
               cpuAI.holdTime = 0;
             }
           }
@@ -3297,29 +3383,32 @@
             if (cpuAI.holdTime / 0.85 >= cpuAI.chargeTarget) {
               out.shoot = false;
               cpuAI.wantShoot = false;
-              if (distToP1 < 130 && cpu.onGround && Math.random() < 0.7) out.jump = true;
+              if (distToP1 < 120 && cpu.onGround && Math.random() < (diff === 'Facile' ? 0.25 : diff === 'Normale' ? 0.45 : 0.65)) out.jump = true;
             }
           } else {
             if (cpu.x > COURT.LEFT_HOOP_X + 120) out.left = true;
-            if (distToP1 < 95 && cpu.onGround && Math.random() < 0.02 * speedMult) out.jump = true;
+            if (distToP1 < 95 && cpu.onGround && Math.random() < 0.012 * speedFactor) out.jump = true;
           }
         } else if (ball.holder === 'p1') {
-          // Defend / try steal / try block
+          // Defend / try steal / try block (timed attempts keep CPU fair)
           const desired = Math.max(COURT.LEFT + 60, Math.min(COURT.RIGHT - 60, p1.x + (p1.x < COURT.MID_X ? 55 : -55)));
           if (cpu.x > desired + 20) out.left = true;
           else if (cpu.x < desired - 20) out.right = true;
-          if (distToP1 < 86 && Math.random() < (diff === 'Facile' ? 0.03 : diff === 'Normale' ? 0.065 : 0.11)) {
-            attemptSteal(cpu, p1);
+          if (distToP1 < 86 && cpuAI.stealTimer <= 0) {
+            cpuAI.stealTimer = stealInterval;
+            if (Math.random() < stealChance) attemptSteal(cpu, p1);
           }
-          if (p1.charging && distToP1 < 160 && cpu.onGround && Math.random() < 0.08 * speedMult) {
-            out.jump = true;
+          if (p1.charging && distToP1 < 150 && cpu.onGround && cpuAI.blockTimer <= 0) {
+            cpuAI.blockTimer = blockInterval;
+            if (Math.random() < blockChance) out.jump = true;
           }
         } else {
           // Chase free ball
           const bx = ball.inShot ? (ball.x + ball.vx * 0.16) : ball.x;
           if (cpu.x > bx + 18) out.left = true;
           else if (cpu.x < bx - 18) out.right = true;
-          if (ball.inShot && ball.shooter === 'p1' && Math.abs(cpu.x - ball.x) < 110 && ball.y < 460 && ball.y > 210 && cpu.onGround && Math.random() < 0.16 * speedMult) {
+          const blockShotChance = diff === 'Facile' ? 0.035 : diff === 'Normale' ? 0.06 : 0.09;
+          if (ball.inShot && ball.shooter === 'p1' && Math.abs(cpu.x - ball.x) < 110 && ball.y < 460 && ball.y > 210 && cpu.onGround && Math.random() < blockShotChance) {
             out.jump = true;
           }
           if (!ball.inShot && ball.y < 470 && Math.abs(cpu.x - ball.x) < 60 && cpu.onGround) {
@@ -3346,7 +3435,7 @@
         }
 
         const speedBoost = pl.buffSpeedTimer > 0 ? 1.72 : 1.0;
-        const speed = COURT.PLAYER_SPEED * speedBoost;
+        const speed = COURT.PLAYER_SPEED * (pl.speedFactor || 1) * speedBoost;
         const moveDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
 
         if (moveDir !== 0) {
@@ -3533,12 +3622,21 @@
           }
         }
 
-        // Super charge fills on cumulative possession (10s total)
-        if (ball.holder === 'p1' && !p1.superActive) {
-          p1.superCharge = Math.min(1, p1.superCharge + dt / COURT.SUPER_CHARGE_SEC);
-        } else if (ball.holder === 'cpu' && !cpu.superActive) {
-          cpu.superCharge = Math.min(1, cpu.superCharge + dt / COURT.SUPER_CHARGE_SEC);
-        }
+        // Super bar always charges: faster while holding the ball, slower without it.
+        // Every basket also adds +15% (handled in registerBasket).
+        const chargeSuper = (pl) => {
+          if (pl.superActive) return;
+          const holdingBall = ball.holder === pl.side;
+          const chargeSec = holdingBall ? COURT.SUPER_CHARGE_POSSESSION_SEC : COURT.SUPER_CHARGE_IDLE_SEC;
+          let gain = dt / chargeSec;
+          if (pl.side === 'cpu') {
+            const diff = getActiveDifficulty();
+            gain *= diff === 'Facile' ? 0.65 : diff === 'Normale' ? 0.80 : 0.95;
+          }
+          pl.superCharge = Math.min(1, pl.superCharge + gain);
+        };
+        chargeSuper(p1);
+        chargeSuper(cpu);
 
         // Special projectiles (bricks / eggs)
         for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -3681,14 +3779,19 @@
       // ============================================================
       // 11. CANVAS RENDERING (ARENA, 3-TIER GRANDSTAND, HOOPS, PLAYERS)
       // ============================================================
-      // Cached offscreen static court canvas (avoids redrawing gradients/planks every frame)
+      // Cached offscreen static court canvas rendered at 2x for crisp HiDPI displays
+      const BG_SCALE = 2;
       const bgCanvas = document.createElement('canvas');
-      bgCanvas.width = COURT.W;
-      bgCanvas.height = COURT.H;
+      bgCanvas.width = COURT.W * BG_SCALE;
+      bgCanvas.height = COURT.H * BG_SCALE;
       const bgCtx = bgCanvas.getContext('2d');
+      bgCtx.imageSmoothingEnabled = true;
+      bgCtx.imageSmoothingQuality = 'high';
 
       function buildStaticArenaBackdrop() {
         const g = bgCtx;
+        g.save();
+        g.setTransform(BG_SCALE, 0, 0, BG_SCALE, 0, 0);
         // Arena night upper dome
         const skyGrad = g.createLinearGradient(0, 0, 0, 440);
         skyGrad.addColorStop(0, '#0E1228');
@@ -3735,6 +3838,86 @@
           g.fillRect(0, tier.y, COURT.W, 10);
           g.fillStyle = '#1A0E0A';
           g.fillRect(0, tier.y + tier.h - 4, COURT.W, 4);
+        });
+
+        // Dense colorful crowd packed on all three tiers (two rows per tier)
+        let crowdSeed = 20261230;
+        const crowdRand = () => {
+          crowdSeed = (crowdSeed * 1664525 + 1013904223) >>> 0;
+          return crowdSeed / 4294967296;
+        };
+        const skinTones = ['#F4C29F', '#EFC09B', '#E3AF8C', '#D9A066', '#F1C6A7', '#C68B59', '#8D5524'];
+        const shirtColors = ['#FF5A1F', '#FFBA20', '#1C7ED6', '#37B24D', '#E03131', '#AE3EC9', '#1098AD', '#F8F9FA', '#D6336C', '#4263EB', '#FD7E14', '#2F9E44', '#F59F00', '#15AABF'];
+        const hairColors = ['#1A0E0A', '#4A2C1D', '#2F1B0C', '#5C3A21', '#E9ECEF', '#F59F00', '#3B1F0B'];
+        tiers.forEach((tier) => {
+          for (let row = 0; row < 2; row++) {
+            const backRow = row === 0;
+            const baseY = tier.y + (backRow ? 23 : 53);
+            const step = backRow ? 36 : 42;
+            const startX = backRow ? 8 : 27;
+            for (let x = startX; x < COURT.W + step; x += step) {
+              const cx = x + (crowdRand() - 0.5) * (backRow ? 10 : 12);
+              const headY = baseY + (crowdRand() - 0.5) * 5;
+              const sc = backRow ? 0.80 : 0.94;
+              const skin = skinTones[Math.floor(crowdRand() * skinTones.length)];
+              const shirt = shirtColors[Math.floor(crowdRand() * shirtColors.length)];
+              const hair = hairColors[Math.floor(crowdRand() * hairColors.length)];
+              const headR = 10 * sc;
+              const shoulderW = 28 * sc;
+              const bodyH = 32 * sc;
+              const bodyTop = headY + headR * 0.35;
+              const armUp = crowdRand() < (backRow ? 0.18 : 0.26);
+              g.save();
+              g.globalAlpha = backRow ? 0.80 : 1;
+              g.lineJoin = 'round';
+              g.lineWidth = Math.max(1.5, 2.2 * sc);
+              g.strokeStyle = '#101830';
+              if (armUp) {
+                const armW = Math.max(4, 6 * sc);
+                const hands = [
+                  [cx - shoulderW * 0.62, bodyTop - 13 * sc],
+                  [cx + shoulderW * 0.62, bodyTop - 13 * sc]
+                ];
+                [-1, 1].forEach((side, i) => {
+                  const sx0 = cx + side * shoulderW * 0.38;
+                  const sy0 = bodyTop + 11 * sc;
+                  g.strokeStyle = '#101830';
+                  g.lineWidth = armW + 3.5;
+                  g.beginPath(); g.moveTo(sx0, sy0); g.lineTo(hands[i][0], hands[i][1]); g.stroke();
+                  g.strokeStyle = skin;
+                  g.lineWidth = armW;
+                  g.beginPath(); g.moveTo(sx0, sy0); g.lineTo(hands[i][0], hands[i][1]); g.stroke();
+                });
+                g.strokeStyle = '#101830';
+                g.lineWidth = Math.max(1.5, 2.2 * sc);
+              }
+              // Torso / jersey
+              g.fillStyle = shirt;
+              g.beginPath();
+              g.roundRect(cx - shoulderW / 2, bodyTop, shoulderW, bodyH, 9 * sc);
+              g.fill(); g.stroke();
+              // Jersey stripe accent
+              g.fillStyle = 'rgba(255,255,255,0.35)';
+              g.fillRect(cx - 2.2 * sc, bodyTop + 5 * sc, 4.4 * sc, bodyH - 10 * sc);
+              // Head
+              g.fillStyle = skin;
+              g.beginPath(); g.arc(cx, headY, headR, 0, Math.PI * 2); g.fill(); g.stroke();
+              // Hair cap
+              g.fillStyle = hair;
+              g.beginPath();
+              g.arc(cx, headY - headR * 0.14, headR * 0.97, Math.PI * 1.06, Math.PI * 1.94);
+              g.closePath(); g.fill();
+              // Tiny eyes on the front row for extra life
+              if (!backRow) {
+                g.fillStyle = '#1A0E0A';
+                g.beginPath();
+                g.arc(cx - headR * 0.32, headY + headR * 0.10, Math.max(0.9, headR * 0.12), 0, Math.PI * 2);
+                g.arc(cx + headR * 0.32, headY + headR * 0.10, Math.max(0.9, headR * 0.12), 0, Math.PI * 2);
+                g.fill();
+              }
+              g.restore();
+            }
+          }
         });
 
         // Baseboard wall
@@ -3784,13 +3967,14 @@
         g.moveTo(0, COURT.GROUND_Y - 22);
         g.lineTo(COURT.W, COURT.GROUND_Y - 22);
         g.stroke();
+        g.restore();
       }
       buildStaticArenaBackdrop();
 
       function drawArenaAndCourt(t) {
-        ctx.drawImage(bgCanvas, 0, 0);
+        ctx.drawImage(bgCanvas, 0, 0, COURT.W, COURT.H);
 
-        // Animated crowd silhouettes & the 8 non-playing characters on 3 tiers
+        // The 8 non-playing roster characters bounce on the 3 tiers in front of the packed crowd
         const tiers = [
           { y: 268, h: 96, scale: 0.72, indices: [0, 1, 2] },
           { y: 364, h: 102, scale: 0.80, indices: [3, 4, 5] },
@@ -3800,29 +3984,21 @@
         const freq = crowdExcitement > 0.1 ? 13 : 4.2;
         const amp = crowdExcitement > 0.1 ? 26 * Math.min(1, crowdExcitement) : 5;
 
-        tiers.forEach((tier, ti) => {
-          ctx.fillStyle = 'rgba(12, 16, 36, 0.5)';
-          for (let sx = 72; sx < COURT.W - 40; sx += 92) {
-            const bob = Math.sin(t * 3.5 + sx * 0.1 + ti) * (2 + crowdExcitement * 7);
-            ctx.beginPath();
-            ctx.arc(sx, tier.y + 42 - bob, 14, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillRect(sx - 16, tier.y + 54 - bob, 32, 34);
-          }
-
+        tiers.forEach((tier) => {
           const count = tier.indices.length;
           tier.indices.forEach((specSlot, pos) => {
             if (specSlot >= spectators.length) return;
             const charIdx = spectators[specSlot];
             const ch = ROSTER[charIdx];
             const sp = sprites[ch.id];
-            if (!sp || !sp.front) return;
-            const spacing = 760 / (count + 1);
-            const sx = 260 + spacing * (pos + 1);
+            const sprite = sp && (sp.frontDraw || sp.front);
+            if (!sprite) return;
+            const spacing = 1080 / (count + 1);
+            const sx = 100 + spacing * (pos + 1);
             const bounce = Math.abs(Math.sin(t * freq + specSlot * 1.17)) * amp;
-            const drawH = 92 * tier.scale;
-            const drawW = (sp.front.width / sp.front.height) * drawH;
-            ctx.drawImage(sp.front, sx - drawW / 2, tier.y + tier.h - 8 - drawH - bounce, drawW, drawH);
+            const drawH = 100 * tier.scale;
+            const drawW = (sprite.width / sprite.height) * drawH;
+            ctx.drawImage(sprite, sx - drawW / 2, tier.y + tier.h - 8 - drawH - bounce, drawW, drawH);
           });
         });
       }
@@ -3914,7 +4090,8 @@
       function drawPlayerSprite(pl) {
         const ch = ROSTER[pl.charIdx];
         const sp = sprites[ch.id];
-        if (!sp || !sp.profile) return;
+        const profileSprite = sp && (sp.profileDraw || sp.profile);
+        if (!profileSprite) return;
 
         // Afterimages (Schema P super speed)
         pl.afterimages.forEach(ai => {
@@ -3923,8 +4100,8 @@
           ctx.translate(ai.x, ai.y);
           ctx.scale(ai.facing, 1);
           const h = COURT.PLAYER_H;
-          const w = (sp.profile.width / sp.profile.height) * h;
-          ctx.drawImage(sp.profile, -w / 2, -h, w, h);
+          const w = (profileSprite.width / profileSprite.height) * h;
+          ctx.drawImage(profileSprite, -w / 2, -h, w, h);
           ctx.restore();
         });
 
@@ -3983,7 +4160,7 @@
         // Character profile sprite (flipped with scale(-1,1) when facing left)
         const baseH = COURT.PLAYER_H * pl.muscleScale;
         const drawH = baseH * pl.scaleY;
-        const drawW = (sp.profile.width / sp.profile.height) * baseH * pl.scaleX;
+        const drawW = (profileSprite.width / profileSprite.height) * baseH * pl.scaleX;
 
         ctx.save();
         ctx.translate(pl.x, pl.y);
@@ -3994,7 +4171,7 @@
           ctx.beginPath(); ctx.ellipse(0, -drawH * 0.5, drawW * 0.65, drawH * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.scale(pl.facing, 1);
-        ctx.drawImage(sp.profile, -drawW / 2, -drawH, drawW, drawH);
+        ctx.drawImage(profileSprite, -drawW / 2, -drawH, drawW, drawH);
         ctx.restore();
 
         // Speech bubble for L'uomo saggio
@@ -4099,18 +4276,28 @@
         const vw = canvas.width, vh = canvas.height;
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        // Seamless upper dome & lower hardwood extension (no harsh letterbox bars)
-        ctx.fillStyle = '#0E1228';
-        ctx.fillRect(0, 0, vw, vh * 0.65);
-        ctx.fillStyle = '#9E5B20';
-        ctx.fillRect(0, vh * 0.65, vw, vh * 0.35);
-
         const isActiveMatch = (appScreen === 'playing' || appScreen === 'buzzer' || appScreen === 'gameover');
         const scale = isActiveMatch
           ? Math.min(vw / COURT.W, vh / COURT.H)
           : Math.max(vw / COURT.W, vh / COURT.H);
         const offsetX = (vw - COURT.W * scale) / 2;
         const offsetY = (vh - COURT.H * scale) / 2;
+
+        // Seamless arena & hardwood extension aligned with the court horizon (clean side bars)
+        const floorScreenY = offsetY + (COURT.GROUND_Y - 22) * scale;
+        const extSky = ctx.createLinearGradient(0, 0, 0, Math.max(1, floorScreenY));
+        extSky.addColorStop(0, '#0E1228');
+        extSky.addColorStop(0.65, '#1D254B');
+        extSky.addColorStop(1, '#171D3B');
+        ctx.fillStyle = extSky;
+        ctx.fillRect(0, 0, vw, Math.max(0, floorScreenY));
+        const extFloor = ctx.createLinearGradient(0, floorScreenY, 0, Math.max(floorScreenY + 1, vh));
+        extFloor.addColorStop(0, '#D48A41');
+        extFloor.addColorStop(0.28, '#E6A259');
+        extFloor.addColorStop(0.7, '#C97B32');
+        extFloor.addColorStop(1, '#9E5B20');
+        ctx.fillStyle = extFloor;
+        ctx.fillRect(0, floorScreenY, vw, Math.max(0, vh - floorScreenY));
         ctx.translate(offsetX, offsetY);
         ctx.scale(scale, scale);
 
@@ -4196,9 +4383,12 @@
       // 12. RESIZE, INPUT LISTENERS & MULTI-TOUCH
       // ============================================================
       function resizeCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        // Full HiDPI resolution (up to 3x) for sharp, non-grainy rendering on phones
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
         canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
         canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
       }
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
