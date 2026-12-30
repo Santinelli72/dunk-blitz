@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Dunk Blitz — Arcade Basket 1 vs 1</title>
   <meta name="description" content="Videogioco arcade 2D di basket 1 contro 1 e torneo a 8 giocatori con 10 campioni, Super Mosse uniche e audio sintetizzato." />
   <meta property="og:title" content="Dunk Blitz" />
@@ -33,19 +33,26 @@
     *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      touch-action: none;
     }
 
     html, body {
       margin: 0;
       padding: 0;
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       background: var(--arena-night);
       color: var(--on-surface);
       font-family: var(--font-body);
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       touch-action: none;
     }
 
@@ -166,6 +173,7 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
+      gap: 8px;
       width: 100%;
     }
 
@@ -683,6 +691,56 @@
       .preview-role { display: none; }
     }
 
+    /* Compact main menu for phones in landscape (short viewport height) */
+    @media (max-height: 520px) {
+      #screenMenu {
+        justify-content: center;
+        gap: 6px;
+        padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      }
+      #screenMenu .menu-header {
+        position: absolute;
+        top: max(6px, env(safe-area-inset-top));
+        right: max(12px, env(safe-area-inset-right));
+        width: auto;
+        z-index: 2;
+      }
+      #screenMenu .icon-btn { width: 40px; height: 40px; border-width: 3px; box-shadow: 0 3px 0 var(--ink-outline); }
+      .menu-center {
+        flex: 0 1 auto;
+        min-height: 0;
+        gap: clamp(6px, 1.8vh, 12px);
+        max-width: 780px;
+      }
+      .title-lockup { gap: 0; }
+      .title-svg { height: clamp(42px, 17vh, 90px); width: auto; max-width: 60vw; }
+      .title-sub { margin-top: 2px; font-size: clamp(11px, 1.8vw, 15px); }
+      .mode-grid { gap: clamp(10px, 2vw, 22px); }
+      .mode-card-btn {
+        gap: 2px;
+        padding: clamp(6px, 1.5vh, 12px) 14px;
+        border-width: 3px;
+        border-radius: 18px;
+        box-shadow: 0 4px 0 var(--ink-outline), inset 0 3px 0 rgba(255,255,255,0.34);
+      }
+      .mode-card-btn svg { width: clamp(20px, 3.2vh, 28px); height: clamp(20px, 3.2vh, 28px); }
+      .mode-card-btn .mode-title { font-size: clamp(20px, 3.6vw, 30px); }
+      .mode-card-btn .mode-sub { font-size: clamp(10px, 1.5vw, 13px); }
+      .diff-bar {
+        gap: 6px;
+        padding: 4px 12px;
+        border-width: 3px;
+        box-shadow: 0 3px 0 var(--ink-outline);
+      }
+      .diff-label { font-size: clamp(10px, 1.4vw, 13px); margin-right: 2px; }
+      .diff-btn {
+        border-width: 2px;
+        padding: 4px 14px;
+        font-size: clamp(11px, 1.5vw, 14px);
+      }
+      .menu-footer { display: none; }
+    }
+
     /* TOURNAMENT BRACKET */
     #screenBracket {
       background: rgba(19, 23, 46, 0.84);
@@ -1082,6 +1140,177 @@
     .modal-actions.single { grid-template-columns: 1fr; }
     .modal-actions .arcade-btn { padding: 12px 16px; font-size: clamp(14px, 1.9vw, 20px); }
 
+    /* SETTINGS MODAL (Audio + Comandi) */
+    #settingsModal { z-index: 30; padding: clamp(8px, 1.6vh, 16px); }
+    .settings-card {
+      position: relative;
+      width: min(780px, 96vw);
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      align-items: stretch;
+      text-align: left;
+      gap: clamp(8px, 1.5vh, 14px);
+      padding: clamp(12px, 2.2vh, 22px) clamp(14px, 2.4vw, 26px);
+    }
+    .settings-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+    .settings-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: clamp(20px, 3.2vw, 34px);
+    }
+    .settings-title svg { flex-shrink: 0; width: clamp(22px, 3vw, 32px); height: clamp(22px, 3vw, 32px); }
+    .settings-close {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 9999px;
+      border: 3px solid var(--ink-outline);
+      background: var(--surface-soft);
+      color: var(--ink-outline);
+      box-shadow: 0 3px 0 var(--ink-outline);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+    }
+    .settings-close:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink-outline); }
+
+    .settings-audio-btn {
+      width: 100%;
+      gap: 10px;
+      padding: clamp(8px, 1.4vh, 12px) 16px;
+      font-size: clamp(13px, 1.7vw, 18px);
+      border-width: 3px;
+      box-shadow: 0 4px 0 var(--ink-outline), inset 0 3px 0 rgba(255,255,255,0.3);
+    }
+    .settings-audio-btn svg { width: clamp(18px, 2.2vw, 24px); height: clamp(18px, 2.2vw, 24px); flex-shrink: 0; }
+    .settings-audio-btn.is-off { background: var(--surface-soft); color: var(--on-surface-variant); }
+    .settings-audio-icon { display: inline-flex; align-items: center; }
+
+    .settings-commands { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+    .settings-section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(15px, 1.9vw, 20px);
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+    .settings-section-title::after {
+      content: '';
+      flex: 1;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+    }
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(8px, 1.5vw, 14px);
+      width: 100%;
+    }
+    .commands-col {
+      min-width: 0;
+      padding: clamp(6px, 1.1vh, 10px) clamp(8px, 1.2vw, 12px);
+      background: var(--surface-soft);
+      border: 3px solid var(--ink-outline);
+      border-radius: 14px;
+    }
+    .commands-col.mobile { background: #E8F1FF; }
+    .commands-col-head {
+      margin-bottom: 5px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(10px, 1.25vw, 13px);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+    .commands-col.mobile .commands-col-head { color: var(--secondary); }
+    .command-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(3px, 0.6vh, 6px);
+    }
+    .command-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: clamp(10px, 1.15vw, 13px);
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+    .cmd-keys { flex-shrink: 0; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+    .command-list kbd, .touch-chip {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.92em;
+      line-height: 1;
+      padding: 3px 5px;
+      background: #FFFFFF;
+      color: var(--ink-outline);
+      border: 2px solid var(--ink-outline);
+      border-radius: 5px;
+      box-shadow: 0 2px 0 var(--ink-outline);
+      white-space: nowrap;
+    }
+    .touch-chip { font-family: var(--font-display); border-radius: 999px; padding: 3px 7px; }
+    .cmd-desc { flex: 1; min-width: 0; }
+    .cmd-desc b { font-weight: 800; }
+
+    @media (max-height: 520px) {
+      #settingsModal { padding: 6px; }
+      .settings-card {
+        width: min(760px, 97vw);
+        max-height: calc(100dvh - 12px);
+        gap: 5px;
+        padding: 8px 12px;
+        border-width: 3px;
+        border-radius: 18px;
+        box-shadow: 0 5px 0 var(--ink-outline);
+      }
+      .settings-title { font-size: clamp(16px, 2.8vw, 22px); gap: 6px; }
+      .settings-title svg { width: 20px; height: 20px; }
+      .settings-close { width: 30px; height: 30px; border-width: 2px; box-shadow: 0 2px 0 var(--ink-outline); }
+      .settings-close svg { width: 14px; height: 14px; }
+      .settings-audio-btn {
+        padding: 5px 10px;
+        font-size: clamp(11px, 1.6vw, 14px);
+        border-width: 2px;
+        border-radius: 12px;
+        box-shadow: 0 3px 0 var(--ink-outline), inset 0 2px 0 rgba(255,255,255,0.3);
+      }
+      .settings-audio-btn svg { width: 16px; height: 16px; }
+      .settings-commands { gap: 3px; }
+      .settings-section-title { font-size: clamp(12px, 1.8vw, 15px); }
+      .commands-grid { gap: 8px; }
+      .commands-col { padding: 4px 7px; border-width: 2px; border-radius: 10px; }
+      .commands-col-head { margin-bottom: 3px; font-size: clamp(9px, 1.3vw, 11px); }
+      .command-list { gap: 2px; }
+      .command-list li { gap: 4px; font-size: clamp(9px, 1.25vw, 11px); line-height: 1.15; }
+      .command-list kbd, .touch-chip { padding: 2px 4px; border-width: 1.5px; box-shadow: 0 1px 0 var(--ink-outline); }
+    }
+
     /* Buzzer Siren Overlay */
     #buzzerOverlay {
       position: fixed;
@@ -1161,7 +1390,9 @@
   <!-- SCREEN 1: MAIN MENU -->
   <main id="screenMenu" class="screen">
     <header class="menu-header">
-      <button id="menuSoundBtn" type="button" class="icon-btn" aria-label="Attiva o disattiva audio" aria-pressed="true"></button>
+      <button id="menuSettingsBtn" type="button" class="icon-btn" aria-label="Apri impostazioni" aria-haspopup="dialog" aria-controls="settingsModal">
+        <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.88-.34 1.7 1.7 0 00-1.03 1.56V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008.94 19.4a1.7 1.7 0 00-1.88.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.88 1.7 1.7 0 00-1.56-1.03H3a2 2 0 110-4h.09A1.7 1.7 0 004.6 8.94a1.7 1.7 0 00-.34-1.88l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.88.34H9a1.7 1.7 0 001.03-1.56V3a2 2 0 114 0v.09a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.88-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.88V9a1.7 1.7 0 001.56 1.03H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.56 1.03z"/></svg>
+      </button>
     </header>
 
     <section class="menu-center">
@@ -1426,7 +1657,9 @@
 
   <!-- Compact HUD Utilities (top-right during match) -->
   <div id="hudUtils" class="hud-utils hidden">
-    <button id="hudSoundBtn" type="button" class="icon-btn small" tabindex="-1" aria-label="Audio"></button>
+    <button id="hudSettingsBtn" type="button" class="icon-btn small" tabindex="-1" aria-label="Impostazioni" aria-haspopup="dialog" aria-controls="settingsModal">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.88-.34 1.7 1.7 0 00-1.03 1.56V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008.94 19.4a1.7 1.7 0 00-1.88.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.88 1.7 1.7 0 00-1.56-1.03H3a2 2 0 110-4h.09A1.7 1.7 0 004.6 8.94a1.7 1.7 0 00-.34-1.88l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.88.34H9a1.7 1.7 0 001.03-1.56V3a2 2 0 114 0v.09a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.88-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.88V9a1.7 1.7 0 001.56 1.03H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.56 1.03z"/></svg>
+    </button>
     <button id="hudPauseBtn" type="button" class="icon-btn small" tabindex="-1" aria-label="Pausa">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>
     </button>
@@ -1447,6 +1680,83 @@
         <button id="btnPauseRestart" type="button" class="arcade-btn btn-gold">RICOMINCIA</button>
         <button id="btnPauseMenu" type="button" class="arcade-btn btn-secondary">MENU</button>
       </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card settings-card">
+      <div class="settings-head">
+        <h2 id="settingsTitle" class="modal-title settings-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.88-.34 1.7 1.7 0 00-1.03 1.56V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008.94 19.4a1.7 1.7 0 00-1.88.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.88 1.7 1.7 0 00-1.56-1.03H3a2 2 0 110-4h.09A1.7 1.7 0 004.6 8.94a1.7 1.7 0 00-.34-1.88l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.88.34H9a1.7 1.7 0 001.03-1.56V3a2 2 0 114 0v.09a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.88-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.88V9a1.7 1.7 0 001.56 1.03H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.56 1.03z"/></svg>
+          Impostazioni
+        </h2>
+        <button id="settingsCloseBtn" type="button" class="settings-close" aria-label="Chiudi impostazioni">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <button id="settingsAudioBtn" type="button" class="arcade-btn btn-gold settings-audio-btn" aria-pressed="true">
+        <span id="settingsAudioIcon" class="settings-audio-icon" aria-hidden="true"></span>
+        <span id="settingsAudioLabel">AUDIO: ATTIVO</span>
+      </button>
+
+      <section class="settings-commands" aria-labelledby="commandsTitle">
+        <h3 id="commandsTitle" class="settings-section-title">Comandi</h3>
+        <div class="commands-grid">
+          <div class="commands-col pc">
+            <div class="commands-col-head">PC · Tastiera</div>
+            <ul class="command-list">
+              <li>
+                <span class="cmd-keys"><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd></span>
+                <span class="cmd-desc"><b>Muovi</b> a sinistra / destra</span>
+              </li>
+              <li>
+                <span class="cmd-keys"><kbd>Spazio</kbd> / <kbd>↑</kbd> / <kbd>W</kbd></span>
+                <span class="cmd-desc"><b>Salta</b></span>
+              </li>
+              <li>
+                <span class="cmd-keys"><kbd>X</kbd></span>
+                <span class="cmd-desc"><b>Tiro:</b> tieni premuto per caricare, rilascia per lanciare. Senza palla <b>ruba</b>.</span>
+              </li>
+              <li>
+                <span class="cmd-keys"><kbd>S</kbd></span>
+                <span class="cmd-desc"><b>Super Mossa</b> quando la barra è al 100%</span>
+              </li>
+              <li>
+                <span class="cmd-keys"><kbd>Esc</kbd> / <kbd>P</kbd></span>
+                <span class="cmd-desc"><b>Pausa</b></span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="commands-col mobile">
+            <div class="commands-col-head">Mobile · Touch</div>
+            <ul class="command-list">
+              <li>
+                <span class="cmd-keys"><span class="touch-chip">◀ ▶</span></span>
+                <span class="cmd-desc"><b>Muovi</b> a sinistra / destra</span>
+              </li>
+              <li>
+                <span class="cmd-keys"><span class="touch-chip">SALTO</span></span>
+                <span class="cmd-desc"><b>Salta</b></span>
+              </li>
+              <li>
+                <span class="cmd-keys"><span class="touch-chip">TIRO / RUBA</span></span>
+                <span class="cmd-desc"><b>Tieni premuto</b> per caricare, rilascia per lanciare. Senza palla <b>ruba</b>.</span>
+              </li>
+              <li>
+                <span class="cmd-keys"><span class="touch-chip">Barra Super</span></span>
+                <span class="cmd-desc">Tocca in alto a sinistra quando è al <b>100%</b></span>
+              </li>
+              <li>
+                <span class="cmd-keys"><span class="touch-chip">Rotellina / Pausa</span></span>
+                <span class="cmd-desc">In alto a destra: <b>impostazioni</b> e pausa</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -2098,6 +2408,7 @@
       // ============================================================
       let appScreen = 'menu'; // menu | select | bracket | playing | buzzer | gameover
       let paused = false;
+      let settingsOpen = false;
       let mode = '1v1'; // 1v1 | tournament
       let selectedDiff = 'Normale';
       let activeSelectTarget = 'p1';
@@ -2312,19 +2623,44 @@
       const hudOverlay = document.getElementById('hudOverlay');
       const hudUtils = document.getElementById('hudUtils');
       const pauseModal = document.getElementById('pauseModal');
+      const settingsModal = document.getElementById('settingsModal');
       const endModal = document.getElementById('endModal');
       const buzzerOverlay = document.getElementById('buzzerOverlay');
 
       function syncSoundButtons() {
-        const icon = soundIconSvg(AudioFX.enabled);
-        const mb = document.getElementById('menuSoundBtn');
-        const hb = document.getElementById('hudSoundBtn');
-        mb.innerHTML = icon; hb.innerHTML = icon;
-        mb.setAttribute('aria-pressed', String(AudioFX.enabled));
-        hb.setAttribute('aria-pressed', String(AudioFX.enabled));
+        const audioBtn = document.getElementById('settingsAudioBtn');
+        const iconWrap = document.getElementById('settingsAudioIcon');
+        const label = document.getElementById('settingsAudioLabel');
+        if (iconWrap) iconWrap.innerHTML = soundIconSvg(AudioFX.enabled);
+        if (audioBtn) {
+          audioBtn.setAttribute('aria-pressed', String(AudioFX.enabled));
+          audioBtn.classList.toggle('is-off', !AudioFX.enabled);
+        }
+        if (label) label.textContent = AudioFX.enabled ? 'AUDIO: ATTIVO' : 'AUDIO: DISATTIVATO';
+      }
+
+      function openSettings() {
+        if (settingsOpen) return;
+        settingsOpen = true;
+        clearAllInputs();
+        jumpJustPressed = false;
+        shootWasHeld = false;
+        stealTapQueued = false;
+        settingsModal.classList.remove('hidden');
+        syncSoundButtons();
+        const closeBtn = document.getElementById('settingsCloseBtn');
+        if (closeBtn && closeBtn.focus) closeBtn.focus({ preventScroll: true });
+      }
+
+      function closeSettings() {
+        if (!settingsOpen) return;
+        settingsOpen = false;
+        settingsModal.classList.add('hidden');
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       }
 
       function showScreen(name) {
+        if (settingsOpen) closeSettings();
         appScreen = name;
         screens.menu.classList.toggle('hidden', name !== 'menu');
         screens.select.classList.toggle('hidden', name !== 'select');
@@ -2507,6 +2843,7 @@
 
       function startMatch() {
         AudioFX.ensure();
+        if (settingsOpen) closeSettings();
         if (mode === 'tournament' && tournament) {
           cpuCharIdx = getCurrentTournamentOpponent();
         }
@@ -3122,7 +3459,7 @@
           return;
         }
 
-        if (appScreen !== 'playing' || paused) return;
+        if (appScreen !== 'playing' || paused || settingsOpen) return;
 
         if (hitstopTimer > 0) {
           hitstopTimer -= dt;
@@ -3868,6 +4205,13 @@
 
       // Keyboard bindings
       window.addEventListener('keydown', (e) => {
+        if (settingsOpen) {
+          if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+            e.preventDefault();
+            closeSettings();
+          }
+          return;
+        }
         if (appScreen === 'menu' && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           document.getElementById('btnMode1v1').click();
@@ -3945,9 +4289,30 @@
       bindTouchButton(document.getElementById('touchJump'), 'jump');
       bindTouchButton(document.getElementById('touchShoot'), 'shoot');
 
+      // Disable double-tap / double-click zoom and pinch zoom on mobile browsers
+      // (iOS Safari ignores user-scalable=no, so CSS touch-action + JS fallback are both needed)
+      document.addEventListener('dblclick', (e) => { e.preventDefault(); }, { passive: false });
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+        document.addEventListener(evt, (e) => { e.preventDefault(); }, { passive: false });
+      });
+      let lastTapInfo = { time: 0, x: 0, y: 0 };
+      document.addEventListener('touchend', (e) => {
+        if (e.touches.length > 0) return;
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        const now = Date.now();
+        const isDoubleTap = now - lastTapInfo.time < 350 &&
+          Math.hypot(t.clientX - lastTapInfo.x, t.clientY - lastTapInfo.y) < 45;
+        if (isDoubleTap) e.preventDefault();
+        lastTapInfo = { time: now, x: t.clientX, y: t.clientY };
+      }, { passive: false });
+
       // Menu & UI wiring
-      document.getElementById('menuSoundBtn').addEventListener('click', () => { AudioFX.toggle(); syncSoundButtons(); });
-      document.getElementById('hudSoundBtn').addEventListener('click', (e) => { e.currentTarget.blur(); AudioFX.toggle(); syncSoundButtons(); });
+      document.getElementById('menuSettingsBtn').addEventListener('click', () => { AudioFX.playClick(); openSettings(); });
+      document.getElementById('hudSettingsBtn').addEventListener('click', (e) => { e.currentTarget.blur(); AudioFX.playClick(); openSettings(); });
+      document.getElementById('settingsCloseBtn').addEventListener('click', () => { AudioFX.playClick(); closeSettings(); });
+      document.getElementById('settingsModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSettings(); });
+      document.getElementById('settingsAudioBtn').addEventListener('click', () => { AudioFX.toggle(); syncSoundButtons(); });
       document.getElementById('hudPauseBtn').addEventListener('click', (e) => { e.currentTarget.blur(); togglePause(); });
       document.getElementById('p1SuperBtn').addEventListener('click', (e) => { e.currentTarget.blur(); armSuperMove(p1); });
 
