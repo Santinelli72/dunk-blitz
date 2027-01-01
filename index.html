@@ -1870,7 +1870,7 @@
     </section>
 
     <footer class="menu-footer">
-      PC: Frecce ←/→ Muovi · Spazio/↑ Salta · X Tiro · C Ruba · S Super Mossa
+      PC: Frecce ←/→ Muovi · Spazio/↑ Salta · X Tiro/Schiacciata · C Ruba · S Super Mossa
     </footer>
   </main>
 
@@ -2149,7 +2149,7 @@
               </li>
               <li>
                 <span class="cmd-keys"><kbd>X</kbd></span>
-                <span class="cmd-desc"><b>Tiro:</b> con la palla tieni premuto per caricare, rilascia per lanciare</span>
+                <span class="cmd-desc"><b>Tiro:</b> tieni premuto per caricare, rilascia per lanciare. <b>In volo vicino al canestro premi Tiro per schiacciare!</b></span>
               </li>
               <li>
                 <span class="cmd-keys"><kbd>C</kbd></span>
@@ -2179,7 +2179,7 @@
               </li>
               <li>
                 <span class="cmd-keys"><span class="touch-chip">TIRO</span></span>
-                <span class="cmd-desc">Si attiva <b>solo con la palla</b>: tieni premuto per caricare, rilascia per lanciare</span>
+                <span class="cmd-desc">Con la palla: tieni premuto per caricare, rilascia per lanciare. <b>Saltando vicino al canestro, premi TIRO per schiacciare!</b></span>
               </li>
               <li>
                 <span class="cmd-keys"><span class="touch-chip">RUBA</span></span>
@@ -2930,6 +2930,7 @@
           superCharge: 0, // 0..1 (fills faster with possession, slower without)
           superArmed: false, // flames active until touching ball
           superActive: null, // { id, t, dur, startX, startY, phase, fired, extra }
+          dunkActive: null, // manual one-handed slam dunk animation state
           superSpin: 0, // NBA airborne somersault rotation
           buffJumpTimer: 0, // legacy buff slot (unused)
           buffSpeedTimer: 0, // legacy buff slot (unused)
@@ -2982,6 +2983,8 @@
         stealTimer: 0,
         blockTimer: 0,
         superDelay: 0,
+        wantDunk: false,
+        dunkTimer: 0,
       };
 
       function getActiveDifficulty() {
@@ -3404,7 +3407,7 @@
         updateBar('cpu', cpu, ROSTER[cpu.charIdx].name);
 
         // Only the relevant action button is active based on possession
-        const p1CanAct = !p1.superActive;
+        const p1CanAct = !p1.superActive && !p1.dunkActive;
         const p1HasBall = ball.holder === 'p1' && p1CanAct;
         const p1CanSteal = ball.holder !== 'p1' && p1CanAct;
         const shootBtn = document.getElementById('touchShoot');
@@ -3416,7 +3419,7 @@
 
         // Bottom-center SUPER MOSSA button: visible/clickable only when the bar is full
         const superBtn = document.getElementById('touchSuper');
-        const superReady = p1.superCharge >= 1 && !p1.superArmed && !p1.superActive;
+        const superReady = p1.superCharge >= 1 && !p1.superArmed && !p1.superActive && !p1.dunkActive;
         superBtn.classList.toggle('ready', superReady);
         superBtn.setAttribute('aria-disabled', String(!superReady));
       }
@@ -3429,7 +3432,7 @@
           pl.x = x; pl.y = COURT.GROUND_Y; pl.vx = 0; pl.vy = 0;
           pl.facing = facing; pl.onGround = true;
           pl.charging = false; pl.charge = 0;
-          pl.superActive = null; pl.superSpin = 0; pl.muscleScale = 1;
+          pl.superActive = null; pl.dunkActive = null; pl.superSpin = 0; pl.muscleScale = 1;
           pl.afterimages = [];
           pl.buffJumpTimer = 0; pl.buffSpeedTimer = 0;
           pl.stealCooldown = 0; pl.stealImmunity = 0; pl.stealLunge = 0;
@@ -3455,6 +3458,8 @@
         cpuAI.stealTimer = 0;
         cpuAI.blockTimer = 0;
         cpuAI.superDelay = 0;
+        cpuAI.wantDunk = false;
+        cpuAI.dunkTimer = 0;
       }
 
       function startMatch() {
@@ -3607,7 +3612,7 @@
       }
 
       function armSuperMove(pl) {
-        if (pl.superCharge < 1 || pl.superArmed || pl.superActive) return;
+        if (pl.superCharge < 1 || pl.superArmed || pl.superActive || pl.dunkActive) return;
         pl.superArmed = true;
         AudioFX.playSuperArm();
         burstParticles(pl.x, pl.y - 60, 18, ['#FF5A1F', '#FFBA20', '#FFF2A6'], 260, 8, 0.55, -180);
@@ -3957,13 +3962,116 @@
         burstParticles(startX, startY, 6, ['#FFFFFF', '#FFBA20'], 120, 5, 0.28, 120);
       }
 
+      // ============================================================
+      // MANUAL ONE-HANDED SLAM DUNK
+      // Jump near your offensive hoop with the ball, then press Shoot mid-air.
+      // ============================================================
+      function canStartDunk(pl) {
+        if (!pl || pl.superActive || pl.dunkActive) return false;
+        if (ball.holder !== pl.side) return false;
+        if (pl.onGround || pl.y > COURT.GROUND_Y - 55) return false;
+        const hoopX = pl.side === 'p1' ? COURT.RIGHT_HOOP_X : COURT.LEFT_HOOP_X;
+        const dir = pl.side === 'p1' ? 1 : -1;
+        const dist = (hoopX - pl.x) * dir; // positive on the court side of the rim
+        return dist >= -30 && dist <= 185;
+      }
+
+      function startDunk(pl) {
+        if (!pl || pl.dunkActive || ball.holder !== pl.side) return false;
+        const dir = pl.side === 'p1' ? 1 : -1;
+        const targetX = pl.side === 'p1' ? COURT.RIGHT_HOOP_X : COURT.LEFT_HOOP_X;
+        const contactTime = 0.28;
+        const hangTime = 0.60;
+        const dropTime = 0.26;
+        pl.charging = false;
+        pl.charge = 0;
+        pl.shootFollow = 0;
+        pl.facing = dir;
+        pl.vx = 0;
+        pl.vy = 0;
+        pl.onGround = false;
+        pl.dunkActive = {
+          t: 0,
+          startX: pl.x,
+          startY: pl.y,
+          targetX,
+          dir,
+          hangX: targetX - dir * 42,
+          hangY: COURT.HOOP_Y + 160,
+          contactTime,
+          hangEnd: contactTime + hangTime,
+          total: contactTime + hangTime + dropTime,
+          fired: false,
+        };
+        AudioFX.playJump();
+        burstParticles(pl.x, pl.y - 40, 8, ['#FF5A1F', '#FFBA20', '#FFFFFF'], 180, 7, 0.32, 220);
+        syncHudDOM();
+        return true;
+      }
+
+      function updateDunkPlayer(pl, dt) {
+        const d = pl.dunkActive;
+        if (!d) return;
+        d.t += dt;
+        const t = d.t;
+        pl.vx = 0;
+        pl.vy = 0;
+        if (t < d.contactTime) {
+          const k = Math.min(1, t / d.contactTime);
+          const ease = 1 - Math.pow(1 - k, 3);
+          pl.x = d.startX + (d.hangX - d.startX) * ease;
+          pl.y = d.startY + (d.hangY - d.startY) * ease - Math.sin(k * Math.PI) * 16;
+          pl.onGround = false;
+          ball.x = pl.x + d.dir * 34;
+          ball.y = pl.y - 148;
+          ball.rot += dt * 5;
+        } else if (t < d.hangEnd) {
+          pl.x = d.hangX;
+          pl.y = d.hangY;
+          pl.onGround = false;
+          if (!d.fired) {
+            d.fired = true;
+            ball.x = d.targetX;
+            ball.y = COURT.HOOP_Y + 16;
+            if (pl.side === 'p1') netSway.rightV = 20;
+            else netSway.leftV = -20;
+            AudioFX.playRim();
+            addFloatingText(d.targetX, COURT.HOOP_Y - 92, 'DUNK!', '#FFBA20', 1.25, 1.05);
+            burstParticles(d.targetX, COURT.HOOP_Y + 10, 18, ['#FFBA20', '#FF5A1F', '#FFFFFF'], 300, 8, 0.55, 380, 'rect');
+            hitstopTimer = Math.max(hitstopTimer, 0.035);
+            shakeTrauma = Math.max(shakeTrauma, 0.34);
+            registerBasket(pl.side, 2);
+          }
+        } else if (t < d.total) {
+          const k = Math.min(1, (t - d.hangEnd) / Math.max(0.001, d.total - d.hangEnd));
+          pl.x = d.hangX;
+          pl.y = d.hangY + (COURT.GROUND_Y - d.hangY) * (k * k);
+          pl.onGround = false;
+        } else {
+          pl.x = d.hangX;
+          pl.y = COURT.GROUND_Y;
+          pl.onGround = true;
+          pl.vx = 0;
+          pl.vy = 0;
+          pl.dunkActive = null;
+          pl.scaleX = 1.12;
+          pl.scaleY = 0.88;
+          burstParticles(pl.x, COURT.GROUND_Y, 5, ['#E8D5B5'], 90, 5, 0.25, 160);
+        }
+      }
+
+      function updateActiveDunks(dt) {
+        if (p1.dunkActive) updateDunkPlayer(p1, dt);
+        if (cpu.dunkActive) updateDunkPlayer(cpu, dt);
+      }
+
       function attemptSteal(attacker, defender) {
         // Always animate the steal gesture, even if the attempt cannot succeed
         attacker.stealAnim = 0.30;
         attacker.stealLunge = 0.16;
         if (ball.holder !== defender.side) return;
         if (attacker.stealCooldown > 0 || defender.stealImmunity > 0) return;
-        if (defender.superActive) return;
+        if (defender.superActive || defender.dunkActive) return;
         const dx = Math.abs(attacker.x - defender.x);
         const dy = Math.abs(attacker.y - defender.y);
         if (dx < 92 && dy < 96) {
@@ -4000,9 +4108,15 @@
         const stealChance = diff === 'Facile' ? 0.30 : diff === 'Normale' ? 0.45 : 0.65;
         const blockInterval = diff === 'Facile' ? 2.2 : diff === 'Normale' ? 1.4 : 0.8;
         const blockChance = diff === 'Facile' ? 0.35 : diff === 'Normale' ? 0.55 : 0.75;
+        const dunkChance = diff === 'Facile' ? 0.28 : diff === 'Normale' ? 0.42 : 0.54;
 
         const out = { left: false, right: false, jump: false, shoot: false };
-        if (cpu.superActive || resetTimer > 0) return out;
+        if (cpu.superActive || resetTimer > 0) { cpuAI.wantDunk = false; return out; }
+        if (cpu.dunkActive) return out;
+        if (cpuAI.wantDunk) {
+          cpuAI.dunkTimer -= dt;
+          if (cpuAI.dunkTimer <= 0) cpuAI.wantDunk = false;
+        }
 
         // Arm super move when ready
         if (cpu.superCharge >= 1 && !cpu.superArmed) {
@@ -4022,9 +4136,28 @@
         if (ball.holder === 'cpu') {
           // Attack left hoop
           const distToHoop = Math.abs(cpu.x - COURT.LEFT_HOOP_X);
+          // Airborne near the rim: finish the one-handed slam dunk
+          if (canStartDunk(cpu)) {
+            cpuAI.wantDunk = false;
+            cpuAI.wantShoot = false;
+            cpuAI.holdTime = 0;
+            startDunk(cpu);
+            return out;
+          }
+          if (cpuAI.wantDunk) {
+            if (cpu.onGround) out.jump = true;
+            if (cpu.x > COURT.LEFT_HOOP_X + 112) out.left = true;
+            else if (cpu.x < COURT.LEFT_HOOP_X + 72) out.right = true;
+            return out;
+          }
           if (!cpu.charging && cpuAI.decisionTimer <= 0) {
             cpuAI.decisionTimer = reactRate;
-            if (distToHoop < shootRange && Math.random() < shootChance) {
+            if (distToHoop < 150 && cpu.onGround && Math.random() < dunkChance) {
+              cpuAI.wantDunk = true;
+              cpuAI.dunkTimer = 0.72;
+              cpuAI.wantShoot = false;
+              cpuAI.holdTime = 0;
+            } else if (distToHoop < shootRange && Math.random() < shootChance) {
               cpuAI.wantShoot = true;
               cpuAI.chargeTarget = Math.max(0.30, Math.min(0.84, 0.42 + (distToHoop / 1000) * 0.36 + (Math.random() - 0.5) * chargeJitter));
               cpuAI.holdTime = 0;
@@ -4092,6 +4225,10 @@
 
         if (pl.superActive) {
           updateSuperMove(pl, dt);
+          return;
+        }
+        if (pl.dunkActive) {
+          updateDunkPlayer(pl, dt);
           return;
         }
 
@@ -4198,6 +4335,9 @@
         }
 
         if (appScreen === 'buzzer') {
+          if ((p1.dunkActive && p1.dunkActive.fired) || (cpu.dunkActive && cpu.dunkActive.fired)) {
+            updateActiveDunks(dt);
+          }
           buzzerTimer -= dt;
           if (buzzerTimer <= 0) openEndModal();
           return;
@@ -4224,6 +4364,7 @@
 
         // After-basket reset countdown
         if (resetTimer > 0) {
+          updateActiveDunks(dt);
           resetTimer -= dt;
           if (resetTimer <= 0) resetPositionsForTipoff();
           syncHudDOM();
@@ -4239,12 +4380,17 @@
         jumpJustPressed = false;
 
         // Shooting (only while holding the ball, starts on a fresh press)
-        if (ball.holder === 'p1' && !p1.superActive) {
+        // A fresh Shoot press while airborne near the offensive hoop triggers a slam dunk.
+        if (ball.holder === 'p1' && !p1.superActive && !p1.dunkActive) {
           if (p1Shoot && !shootWasHeld && !p1.charging) {
-            p1.charging = true;
-            p1.charge = 0;
+            if (canStartDunk(p1)) {
+              startDunk(p1);
+            } else {
+              p1.charging = true;
+              p1.charge = 0;
+            }
           }
-          if (p1.charging) {
+          if (p1.charging && !p1.dunkActive) {
             if (p1Shoot) {
               p1.charge = Math.min(1, p1.charge + dt / 0.85);
             } else {
@@ -4282,7 +4428,7 @@
         stepPlayer(cpu, cpuInp, dt);
 
         // Soft player separation
-        if (!p1.superActive && !cpu.superActive) {
+        if (!p1.superActive && !cpu.superActive && !p1.dunkActive && !cpu.dunkActive) {
           const dx = cpu.x - p1.x;
           const minSep = 58;
           if (Math.abs(dx) < minSep && Math.abs(p1.y - cpu.y) < 85) {
@@ -4341,7 +4487,9 @@
         if (ball.pickupCooldown > 0) ball.pickupCooldown = Math.max(0, ball.pickupCooldown - dt);
         if (ball.blockCooldown > 0) ball.blockCooldown = Math.max(0, ball.blockCooldown - dt);
 
-        if (ball.holder === 'p1' && !p1.superActive) {
+        if (p1.dunkActive || cpu.dunkActive) {
+          // Ball is controlled by the slam-dunk animation (and rests at the rim after the score)
+        } else if (ball.holder === 'p1' && !p1.superActive) {
           const dBounce = Math.abs(Math.sin(p1.dribblePhase * 0.9)) * 42;
           ball.x = p1.x + p1.facing * 36;
           ball.y = p1.charging ? p1.y - 98 : p1.y - 26 - dBounce;
@@ -4739,82 +4887,105 @@
         ctx.restore();
       }
 
-      // Procedural cartoon arm overlay so shot charging/release and steal attempts
-      // are clearly visible on every champion (both human and CPU).
-      function drawPlayerActionArm(pl, drawW, drawH, ch) {
+      // Steal / shot feedback now animates the character sprite itself (no extra
+      // drawn arm): motion streaks appear beside the character's own front hand.
+      function getStealReach(pl) {
+        if (!(pl.stealAnim > 0)) return 0;
+        const k = Math.min(1, Math.max(0, 1 - pl.stealAnim / 0.30));
+        if (k < 0.32) {
+          const t = k / 0.32;
+          return 1 - Math.pow(1 - t, 3);
+        }
+        const t = (k - 0.32) / 0.68;
+        return 1 - (t * t * (3 - 2 * t));
+      }
+
+      function drawStealSwipe(pl, drawW, drawH) {
+        const reach = getStealReach(pl);
+        if (reach < 0.45) return;
+        const hx = drawW * 0.30 + reach * 7;
+        const hy = -drawH * 0.39 - reach * 3;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = `rgba(255,255,255,${0.8 * reach})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(hx - 12, hy - 11); ctx.lineTo(hx + 4, hy - 13); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(hx - 10, hy + 8); ctx.lineTo(hx + 5, hy + 10); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,186,32,${0.65 * reach})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(hx - 15, hy - 2); ctx.lineTo(hx - 3, hy - 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      function getDunkPose(pl, drawH) {
+        const d = pl.dunkActive;
+        if (!d) return null;
+        const t = d.t;
+        if (t < d.contactTime) {
+          // Ball cocked high in one hand while rising toward the rim
+          return { hx: 34, hy: -drawH * 1.12, angle: 0, gripping: false };
+        }
+        if (t < d.hangEnd) {
+          // Far arm hooked on the near side of the rim, body dangling and swinging
+          const rimLocalX = (d.targetX - pl.x) * pl.facing;
+          const rimLocalY = COURT.HOOP_Y - pl.y;
+          const sway = Math.sin((t - d.contactTime) * 8.5) * 0.065;
+          return { hx: rimLocalX - 26, hy: rimLocalY, angle: sway, gripping: true };
+        }
+        const k = Math.min(1, (t - d.hangEnd) / Math.max(0.001, d.total - d.hangEnd));
+        return { hx: 16, hy: -drawH * (0.98 - 0.34 * k), angle: 0, gripping: false };
+      }
+
+      // Drawn BEHIND the character sprite and anchored behind the back shoulder,
+      // so the raised arm reads as the character's own far arm rather than a
+      // separate limb sticking out of the chest.
+      function drawPlayerDunkArm(pl, drawW, drawH, ch, pose) {
         const skin = (ch && ch.skin) || '#F1C6A7';
         const outline = '#1A0E0A';
-        const armW = Math.max(6, drawH * 0.078);
-        const handR = Math.max(4, drawH * 0.052);
-        const sx = drawW * 0.09;
-        const sy = -drawH * 0.435;
-        let ex, ey, hx, hy, show = false, swipe = 0;
-
-        if (pl.stealAnim > 0) {
-          const k = Math.min(1, Math.max(0, 1 - pl.stealAnim / 0.30));
-          let reach;
-          if (k < 0.32) {
-            const t = k / 0.32;
-            reach = 1 - Math.pow(1 - t, 3);
-          } else {
-            const t = (k - 0.32) / 0.68;
-            reach = 1 - (t * t * (3 - 2 * t));
-          }
-          ex = sx + 6 + reach * 18;
-          ey = sy + 8 - reach * 6;
-          hx = sx + 8 + reach * 40;
-          hy = sy + 3 - reach * 7;
-          swipe = reach;
-          show = true;
-        } else if (pl.shootFollow > 0) {
-          const k = Math.min(1, Math.max(0, 1 - pl.shootFollow / 0.34));
-          const e = 1 - Math.pow(1 - k, 2.2);
-          ex = sx + 15 + e * 3;
-          ey = sy - 17 - (1 - e) * 8;
-          hx = sx + 23 + e * 13;
-          hy = sy - 52 + e * 24;
-          show = true;
-        } else if (pl.charging) {
-          const chg = Math.min(1, Math.max(0, pl.charge));
-          const tremble = Math.sin(worldTime * 42) * (0.5 + chg * 1.2);
-          ex = sx + 10 + chg * 5;
-          ey = sy - 9 - chg * 9;
-          hx = sx + 12 + chg * 10 + tremble;
-          hy = sy - 28 - chg * 23;
-          show = true;
-        }
-        if (!show) return;
-
+        const armW = Math.max(12, drawH * 0.092);
+        const handR = Math.max(9, drawH * 0.07);
+        const sx = -drawW * 0.15;
+        const sy = -drawH * 0.57;
+        const hx = pose.hx;
+        const hy = pose.hy;
+        const cx = sx + (hx - sx) * 0.42;
+        const cy = sy + (hy - sy) * 0.62;
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Small motion streaks while the steal arm snaps forward
-        if (swipe > 0.45) {
-          ctx.strokeStyle = `rgba(255,255,255,${0.75 * swipe})`;
-          ctx.lineWidth = 2.2;
-          const lx = hx - 8, ly = hy;
-          ctx.beginPath(); ctx.moveTo(lx, ly - 10); ctx.lineTo(lx + 10, ly - 12); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(lx, ly + 8); ctx.lineTo(lx + 9, ly + 9); ctx.stroke();
-        }
-
-        // Arm: dark outline first, then skin fill over it
+        // Arm: dark outline first, then flat skin tone matching the sprites
         ctx.strokeStyle = outline;
-        ctx.lineWidth = armW + 3.6;
-        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(ex, ey, hx, hy); ctx.stroke();
+        ctx.lineWidth = armW + 5;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, hx, hy); ctx.stroke();
         ctx.strokeStyle = skin;
         ctx.lineWidth = armW;
-        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(ex, ey, hx, hy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, hx, hy); ctx.stroke();
 
         // Hand
         ctx.fillStyle = skin;
         ctx.strokeStyle = outline;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(hx, hy, handR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = 'rgba(26,14,10,0.5)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.arc(hx + handR * 0.18, hy + handR * 0.05, handR * 0.55, -0.5, 0.9); ctx.stroke();
-
+        if (pose.gripping) {
+          // Fingers curled around the rim
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = Math.max(3.6, handR * 0.62);
+          ctx.beginPath();
+          ctx.moveTo(hx - handR * 0.72, hy + handR * 0.12);
+          ctx.quadraticCurveTo(hx, hy + handR * 1.1, hx + handR * 0.8, hy + handR * 0.2);
+          ctx.stroke();
+          ctx.strokeStyle = skin;
+          ctx.lineWidth = Math.max(1.8, handR * 0.3);
+          ctx.beginPath();
+          ctx.moveTo(hx - handR * 0.6, hy + handR * 0.12);
+          ctx.quadraticCurveTo(hx, hy + handR * 0.9, hx + handR * 0.68, hy + handR * 0.2);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(26,14,10,0.5)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(hx + handR * 0.15, hy + handR * 0.05, handR * 0.5, -0.5, 0.9); ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -4892,6 +5063,7 @@
         const baseH = COURT.PLAYER_H * pl.muscleScale;
         const drawH = baseH * pl.scaleY;
         const drawW = (profileSprite.width / profileSprite.height) * baseH * pl.scaleX;
+        const dunkPose = pl.dunkActive ? getDunkPose(pl, drawH) : null;
 
         ctx.save();
         ctx.translate(pl.x, pl.y);
@@ -4902,21 +5074,38 @@
           ctx.beginPath(); ctx.ellipse(0, -drawH * 0.5, drawW * 0.65, drawH * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.scale(pl.facing, 1);
+        if (dunkPose) {
+          // Swing the whole body around the one-handed grip on the rim
+          ctx.translate(dunkPose.hx, dunkPose.hy);
+          ctx.rotate(dunkPose.angle);
+          ctx.translate(-dunkPose.hx, -dunkPose.hy);
+        }
         const spin = pl.superSpin || 0;
-        const lungeK = pl.stealLunge > 0 ? Math.sin((pl.stealLunge / 0.16) * Math.PI) : 0;
+        const stealReach = getStealReach(pl);
         if (spin) {
           // NBA mid-air somersault around the body center
           ctx.translate(0, -drawH * 0.52);
           ctx.rotate(spin);
           ctx.drawImage(profileSprite, -drawW / 2, -drawH / 2, drawW, drawH);
         } else {
-          if (lungeK > 0) {
-            ctx.translate(lungeK * 5, 0);
-            ctx.rotate(lungeK * 0.075);
+          if (stealReach > 0) {
+            // Whole sprite lunges forward so its own hand swipes at the ball
+            ctx.translate(stealReach * 15, -stealReach * 3);
+            ctx.rotate(stealReach * 0.12);
+          } else if (pl.charging && !pl.dunkActive) {
+            const chg = Math.min(1, Math.max(0, pl.charge));
+            ctx.translate(-2 - chg * 2, 0);
+            ctx.rotate(0.018 + chg * 0.035);
+          } else if (pl.shootFollow > 0 && !pl.dunkActive) {
+            const k = Math.min(1, Math.max(0, 1 - pl.shootFollow / 0.34));
+            const e = 1 - Math.pow(1 - k, 2.2);
+            ctx.translate(4 * e, 0);
+            ctx.rotate(0.055 * e);
           }
+          if (dunkPose) drawPlayerDunkArm(pl, drawW, drawH, ch, dunkPose);
           ctx.drawImage(profileSprite, -drawW / 2, -drawH, drawW, drawH);
         }
-        if (!s) drawPlayerActionArm(pl, drawW, drawH, ch);
+        if (!s && !dunkPose) drawStealSwipe(pl, drawW, drawH);
         ctx.restore();
 
         // Speech bubble for L'uomo saggio
@@ -5229,11 +5418,11 @@
           e.preventDefault();
         }
         if (e.key === 'x' || e.key === 'X') {
-          if (ball.holder === 'p1' && !p1.superActive) keys.shoot = true;
+          if (ball.holder === 'p1' && !p1.superActive && !p1.dunkActive) keys.shoot = true;
           e.preventDefault();
         }
         if (e.key === 'c' || e.key === 'C') {
-          if (ball.holder !== 'p1' && !p1.superActive && !keys.steal) {
+          if (ball.holder !== 'p1' && !p1.superActive && !p1.dunkActive && !keys.steal) {
             keys.steal = true;
             stealTapQueued = true;
           }
@@ -5275,8 +5464,8 @@
           e.preventDefault();
           AudioFX.ensure();
           // Each action only responds to its own possession state
-          if (action === 'shoot' && (ball.holder !== 'p1' || p1.superActive)) return;
-          if (action === 'steal' && (ball.holder === 'p1' || p1.superActive)) return;
+          if (action === 'shoot' && (ball.holder !== 'p1' || p1.superActive || p1.dunkActive)) return;
+          if (action === 'steal' && (ball.holder === 'p1' || p1.superActive || p1.dunkActive)) return;
           el.setPointerCapture && el.setPointerCapture(e.pointerId);
           activePointers.set(e.pointerId, action);
           el.classList.add('pressed');
