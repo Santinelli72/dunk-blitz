@@ -770,6 +770,7 @@
     }
 
     .bracket-header {
+      flex-shrink: 0;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
@@ -779,7 +780,8 @@
     .bracket-header > :last-child { justify-self: end; }
 
     .bracket-grid {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 0;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: clamp(12px, 2.5vw, 30px);
@@ -787,13 +789,20 @@
       width: 100%;
       max-width: 1180px;
       margin: 0 auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      scrollbar-width: thin;
     }
 
     .bracket-col {
       display: flex;
       flex-direction: column;
       gap: 8px;
+      min-height: 0;
     }
+    .bracket-col-title, .bracket-col-sub { flex-shrink: 0; }
     .bracket-matches {
       flex: 1;
       display: flex;
@@ -855,10 +864,79 @@
     .b-row-score { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; }
 
     .bracket-footer {
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 16px;
+    }
+
+    /* Compact tournament bracket for phones in landscape (short viewport height) */
+    @media (max-height: 560px) {
+      #screenBracket {
+        padding: 6px 12px;
+        gap: 6px;
+        touch-action: pan-y;
+      }
+      #screenBracket .icon-btn {
+        width: 38px;
+        height: 38px;
+        border-width: 3px;
+        box-shadow: 0 3px 0 var(--ink-outline);
+      }
+      #screenBracket .select-title { font-size: clamp(16px, 4.6vh, 22px); }
+      #bracketStatusText {
+        padding: 3px 10px !important;
+        font-size: clamp(9px, 2.6vh, 12px) !important;
+        border-width: 2px;
+      }
+      .bracket-grid { gap: clamp(6px, 1.6vw, 14px); }
+      .bracket-col { gap: clamp(2px, 0.8vh, 6px); }
+      .bracket-col-title { font-size: clamp(11px, 2.8vh, 16px); }
+      .bracket-col-sub { font-size: clamp(8px, 1.8vh, 10px); margin-top: -3px; }
+      .bracket-matches {
+        justify-content: flex-start;
+        gap: clamp(3px, 1.1vh, 8px);
+      }
+      .b-match {
+        border-width: 2.5px;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+        box-shadow: 0 3px 0 var(--ink-outline);
+      }
+      .b-row {
+        padding: 1px 5px;
+        border-radius: 6px;
+        font-size: clamp(9px, 2vh, 12px);
+        min-height: clamp(18px, 4.9vh, 25px);
+      }
+      .b-row.is-winner-p1, .b-row.is-winner-cpu { border-width: 1.5px; }
+      .b-row-left { gap: 4px; }
+      .b-row-left img {
+        width: clamp(15px, 4.2vh, 22px);
+        height: clamp(15px, 4.2vh, 22px);
+        border-width: 1.5px;
+      }
+      .bracket-footer .gioca-btn {
+        padding: 6px 26px;
+        font-size: clamp(14px, 3.6vh, 18px);
+        border-width: 3px;
+        box-shadow: 0 4px 0 var(--ink-outline), 0 0 14px rgba(255, 186, 32, 0.7), inset 0 3px 0 rgba(255, 255, 255, 0.35);
+      }
+    }
+    @media (max-height: 360px) {
+      #screenBracket { padding: 5px 10px; gap: 4px; }
+      #screenBracket .icon-btn { width: 34px; height: 34px; }
+      #screenBracket .select-title { font-size: 16px; }
+      .bracket-col { gap: 2px; }
+      .bracket-matches { gap: 2px; }
+      .b-match { padding: 2px; gap: 1px; border-width: 2px; }
+      .b-row { min-height: 16px; padding: 0 4px; font-size: 9px; }
+      .b-row-left img { width: 14px; height: 14px; }
+      .bracket-col-title { font-size: 11px; }
+      .bracket-col-sub { font-size: 8px; margin-top: -2px; }
+      .bracket-footer .gioca-btn { padding: 5px 22px; font-size: 14px; }
     }
 
     /* IN-GAME HUD */
@@ -1026,11 +1104,12 @@
 
     /* Multi-touch Controls */
     .touch-controls {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
       width: 100%;
       padding-bottom: max(4px, env(safe-area-inset-bottom));
+      position: relative;
     }
 
     .touch-group {
@@ -1039,6 +1118,8 @@
       gap: clamp(8px, 1.6vw, 18px);
       pointer-events: auto;
     }
+    .touch-group:first-child { grid-column: 1; grid-row: 1; justify-self: start; }
+    .touch-group + .touch-group { grid-column: 3; grid-row: 1; justify-self: end; }
 
     .touch-btn {
       width: clamp(58px, 10.5vh, 78px);
@@ -1058,7 +1139,7 @@
       text-transform: uppercase;
       touch-action: none;
       cursor: pointer;
-      transition: transform 60ms ease-out, background 60ms ease-out;
+      transition: transform 60ms ease-out, background 60ms ease-out, opacity 160ms ease-out, filter 160ms ease-out;
     }
     .touch-btn.move-btn {
       width: clamp(68px, 12vh, 88px);
@@ -1078,12 +1159,62 @@
       color: #FFFFFF;
     }
     .touch-btn.shoot-btn svg { width: 30px; height: 30px; }
+    .touch-btn.steal-btn {
+      width: clamp(62px, 11vh, 82px);
+      height: clamp(62px, 11vh, 82px);
+      background: rgba(0, 113, 244, 0.42);
+      color: #FFFFFF;
+    }
+    .touch-btn.steal-btn svg { width: 28px; height: 28px; }
+    .touch-btn.action-inactive {
+      opacity: 0.22;
+      filter: saturate(0.35);
+      pointer-events: none;
+    }
     .touch-btn.pressed {
       transform: translateY(3px) scale(0.95);
       background: rgba(255, 255, 255, 0.72);
     }
     .touch-btn.jump-btn.pressed { background: rgba(255, 186, 32, 0.82); }
     .touch-btn.shoot-btn.pressed { background: rgba(174, 50, 0, 0.85); }
+    .touch-btn.steal-btn.pressed { background: rgba(0, 68, 158, 0.85); }
+
+    /* Bottom-center SUPER MOSSA button: almost invisible until the bar is full */
+    .touch-btn.super-btn {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: center;
+      align-self: end;
+      width: clamp(74px, 13vh, 98px);
+      height: clamp(74px, 13vh, 98px);
+      background: rgba(255, 186, 32, 0.55);
+      color: #1A0E0A;
+      border-color: rgba(26, 14, 10, 0.6);
+      font-size: clamp(8px, 0.95vw, 11px);
+      line-height: 1.05;
+      text-align: center;
+      opacity: 0.14;
+      filter: saturate(0.4);
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 120ms ease, background 120ms ease, filter 200ms ease;
+    }
+    .touch-btn.super-btn svg { width: clamp(24px, 4.4vh, 34px); height: clamp(24px, 4.4vh, 34px); }
+    .touch-btn.super-btn.ready {
+      opacity: 0.96;
+      filter: none;
+      pointer-events: auto;
+      background: rgba(255, 186, 32, 0.66);
+      box-shadow: 0 3px 0 rgba(26,14,10,0.4), inset 0 3px 0 rgba(255,255,255,0.3), 0 0 18px rgba(255, 186, 32, 0.8);
+      animation: superBtnPulse 0.9s ease-in-out infinite;
+    }
+    .touch-btn.super-btn.pressed {
+      transform: translateY(3px) scale(0.95);
+      background: rgba(255, 210, 80, 0.9);
+    }
+    @keyframes superBtnPulse {
+      0%, 100% { box-shadow: 0 3px 0 rgba(26,14,10,0.4), inset 0 3px 0 rgba(255,255,255,0.3), 0 0 10px rgba(255, 186, 32, 0.65); }
+      50% { box-shadow: 0 3px 0 rgba(26,14,10,0.4), inset 0 3px 0 rgba(255,255,255,0.3), 0 0 26px rgba(255, 110, 20, 0.95); }
+    }
 
     /* MODALS (Pause, Match End, Buzzer) */
     .modal-backdrop {
@@ -1483,7 +1614,7 @@
     </section>
 
     <footer class="menu-footer">
-      PC: Frecce ←/→ Muovi · Spazio/↑ Salta · X Tira/Ruba · S Super Mossa
+      PC: Frecce ←/→ Muovi · Spazio/↑ Salta · X Tiro · C Ruba · S Super Mossa
     </footer>
   </main>
 
@@ -1676,15 +1807,24 @@
       </div>
 
       <div class="touch-group">
+        <button id="touchShoot" type="button" class="touch-btn shoot-btn" aria-label="Tiro">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M6 6c3 3 3 9 0 12M18 6c-3 3-3 9 0 12"/></svg>
+          <span>TIRO</span>
+        </button>
+        <button id="touchSteal" type="button" class="touch-btn steal-btn" aria-label="Ruba palla">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 5l3 3"/></svg>
+          <span>RUBA</span>
+        </button>
         <button id="touchJump" type="button" class="touch-btn jump-btn" aria-label="Salto">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
           <span>SALTO</span>
         </button>
-        <button id="touchShoot" type="button" class="touch-btn shoot-btn" aria-label="Tiro o Ruba">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M6 6c3 3 3 9 0 12M18 6c-3 3-3 9 0 12"/></svg>
-          <span id="touchShootLabel">TIRO</span>
-        </button>
       </div>
+
+      <button id="touchSuper" type="button" class="touch-btn super-btn" aria-label="Super Mossa" aria-disabled="true">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>
+        <span>SUPER<br>MOSSA</span>
+      </button>
     </div>
   </div>
 
@@ -1750,7 +1890,11 @@
               </li>
               <li>
                 <span class="cmd-keys"><kbd>X</kbd></span>
-                <span class="cmd-desc"><b>Tiro:</b> tieni premuto per caricare, rilascia per lanciare. Senza palla <b>ruba</b>.</span>
+                <span class="cmd-desc"><b>Tiro:</b> con la palla tieni premuto per caricare, rilascia per lanciare</span>
+              </li>
+              <li>
+                <span class="cmd-keys"><kbd>C</kbd></span>
+                <span class="cmd-desc"><b>Ruba palla</b> quando difendi (senza palla)</span>
               </li>
               <li>
                 <span class="cmd-keys"><kbd>S</kbd></span>
@@ -1775,12 +1919,16 @@
                 <span class="cmd-desc"><b>Salta</b></span>
               </li>
               <li>
-                <span class="cmd-keys"><span class="touch-chip">TIRO / RUBA</span></span>
-                <span class="cmd-desc"><b>Tieni premuto</b> per caricare, rilascia per lanciare. Senza palla <b>ruba</b>.</span>
+                <span class="cmd-keys"><span class="touch-chip">TIRO</span></span>
+                <span class="cmd-desc">Si attiva <b>solo con la palla</b>: tieni premuto per caricare, rilascia per lanciare</span>
               </li>
               <li>
-                <span class="cmd-keys"><span class="touch-chip">Barra Super</span></span>
-                <span class="cmd-desc">Tocca in alto a sinistra quando è al <b>100%</b></span>
+                <span class="cmd-keys"><span class="touch-chip">RUBA</span></span>
+                <span class="cmd-desc">Si attiva <b>solo in difesa</b>: ruba la palla senza tirare</span>
+              </li>
+              <li>
+                <span class="cmd-keys"><span class="touch-chip">SUPER MOSSA</span></span>
+                <span class="cmd-desc">In basso al centro: appare quando la barra è al <b>100%</b></span>
               </li>
               <li>
                 <span class="cmd-keys"><span class="touch-chip">Rotellina / Pausa</span></span>
@@ -1870,7 +2018,7 @@
         { id: 'ditta_demolizione', name: 'Ditta demolizione', frontFile: 'img/ditta_demolizione_front.png', sideFile: 'img/ditta_demolizione_side.png', superName: 'Pioggia di Mattoni', color: '#A61E4D', jersey: '#D6336C', hair: '#F59F00', skin: '#EAB893', acc: 'helmet' },
         { id: 'oracolo', name: 'Oracolo', frontFile: 'img/oracolo_front.png', sideFile: 'img/oracolo_side.png', superName: 'Propulsione Verde', color: '#2B8A3E', jersey: '#37B24D', hair: '#1E293B', skin: '#F1C6A7', acc: 'glasses' },
         { id: 'bussola', name: 'Bussola', frontFile: 'img/bussola_front.png', sideFile: 'img/bussola_side.png', superName: "Tempesta d'Uova", color: '#1864AB', jersey: '#1C7ED6', hair: '#5C3A21', skin: '#F3C9A8', acc: 'cap' },
-        { id: 'nba', name: 'NBA', frontFile: 'img/nba_front.png', sideFile: 'img/nba_side.png', superName: 'Super Salto', color: '#364FC7', jersey: '#4263EB', hair: '#111111', skin: '#8D5524', acc: 'band' },
+        { id: 'nba', name: 'NBA', frontFile: 'img/nba_front.png', sideFile: 'img/nba_side.png', superName: 'Terzo Tempo', color: '#364FC7', jersey: '#4263EB', hair: '#111111', skin: '#8D5524', acc: 'band' },
         { id: 'schema_p', name: 'Schema P.', frontFile: 'img/schema_p_front.png', sideFile: 'img/schema_p_side.png', superName: 'Super Velocità', color: '#0B7285', jersey: '#1098AD', hair: '#2B2B2B', skin: '#F5CBA7', acc: 'visor' },
         { id: 'occhio_di_falco', name: 'Occhio di falco', frontFile: 'img/occhio_di_falco_front.png', sideFile: 'img/occhio_di_falco_side.png', superName: 'Mirino Infallibile', color: '#862E9C', jersey: '#AE3EC9', hair: '#3B1F0B', skin: '#F2C19E', acc: 'shades' },
       ];
@@ -2523,8 +2671,9 @@
           superCharge: 0, // 0..1 (fills faster with possession, slower without)
           superArmed: false, // flames active until touching ball
           superActive: null, // { id, t, dur, startX, startY, phase, fired, extra }
-          buffJumpTimer: 0, // NBA 5s
-          buffSpeedTimer: 0, // Schema P 5s
+          superSpin: 0, // NBA airborne somersault rotation
+          buffJumpTimer: 0, // legacy buff slot (unused)
+          buffSpeedTimer: 0, // legacy buff slot (unused)
           muscleScale: 1, // Andrew visual growth during dunk
           afterimages: [],
           coyoteTimer: 0,
@@ -2556,10 +2705,11 @@
       };
 
       // Input state (keyboard + multi-touch pointer events)
-      const keys = { left: false, right: false, jump: false, shoot: false };
-      const touchHeld = { left: false, right: false, jump: false, shoot: false };
+      const keys = { left: false, right: false, jump: false, shoot: false, steal: false };
+      const touchHeld = { left: false, right: false, jump: false, shoot: false, steal: false };
       const activePointers = new Map(); // pointerId -> action
       let shootWasHeld = false;
+      let stealWasHeld = false;
       let jumpJustPressed = false;
       let stealTapQueued = false;
 
@@ -2716,6 +2866,7 @@
         clearAllInputs();
         jumpJustPressed = false;
         shootWasHeld = false;
+        stealWasHeld = false;
         stealTapQueued = false;
         settingsModal.classList.remove('hidden');
         syncSoundButtons();
@@ -2911,8 +3062,22 @@
         updateBar('p1', p1, ROSTER[p1.charIdx].name);
         updateBar('cpu', cpu, ROSTER[cpu.charIdx].name);
 
-        // Shoot / Steal label
-        document.getElementById('touchShootLabel').textContent = ball.holder === 'p1' ? 'TIRO' : 'RUBA';
+        // Only the relevant action button is active based on possession
+        const p1CanAct = !p1.superActive;
+        const p1HasBall = ball.holder === 'p1' && p1CanAct;
+        const p1CanSteal = ball.holder !== 'p1' && p1CanAct;
+        const shootBtn = document.getElementById('touchShoot');
+        const stealBtn = document.getElementById('touchSteal');
+        shootBtn.classList.toggle('action-inactive', !p1HasBall);
+        shootBtn.setAttribute('aria-disabled', String(!p1HasBall));
+        stealBtn.classList.toggle('action-inactive', !p1CanSteal);
+        stealBtn.setAttribute('aria-disabled', String(!p1CanSteal));
+
+        // Bottom-center SUPER MOSSA button: visible/clickable only when the bar is full
+        const superBtn = document.getElementById('touchSuper');
+        const superReady = p1.superCharge >= 1 && !p1.superArmed && !p1.superActive;
+        superBtn.classList.toggle('ready', superReady);
+        superBtn.setAttribute('aria-disabled', String(!superReady));
       }
 
       // ============================================================
@@ -2923,7 +3088,7 @@
           pl.x = x; pl.y = COURT.GROUND_Y; pl.vx = 0; pl.vy = 0;
           pl.facing = facing; pl.onGround = true;
           pl.charging = false; pl.charge = 0;
-          pl.superActive = null; pl.muscleScale = 1;
+          pl.superActive = null; pl.superSpin = 0; pl.muscleScale = 1;
           pl.afterimages = [];
           pl.buffJumpTimer = 0; pl.buffSpeedTimer = 0;
           pl.stealCooldown = 0; pl.stealImmunity = 0; pl.stealLunge = 0;
@@ -2974,9 +3139,12 @@
         particles.forEach(p => { p.active = false; });
         resetPositionsForTipoff();
 
-        keys.left = keys.right = keys.jump = keys.shoot = false;
-        touchHeld.left = touchHeld.right = touchHeld.jump = touchHeld.shoot = false;
+        keys.left = keys.right = keys.jump = keys.shoot = keys.steal = false;
+        touchHeld.left = touchHeld.right = touchHeld.jump = touchHeld.shoot = touchHeld.steal = false;
+        activePointers.clear();
+        document.querySelectorAll('.touch-btn.pressed').forEach(el => el.classList.remove('pressed'));
         shootWasHeld = false;
+        stealWasHeld = false;
         jumpJustPressed = false;
         stealTapQueued = false;
 
@@ -2992,8 +3160,10 @@
         if (appScreen !== 'playing') return;
         paused = typeof forceVal === 'boolean' ? forceVal : !paused;
         if (paused) {
-          keys.left = keys.right = keys.jump = keys.shoot = false;
-          touchHeld.left = touchHeld.right = touchHeld.jump = touchHeld.shoot = false;
+          keys.left = keys.right = keys.jump = keys.shoot = keys.steal = false;
+          touchHeld.left = touchHeld.right = touchHeld.jump = touchHeld.shoot = touchHeld.steal = false;
+          activePointers.clear();
+          document.querySelectorAll('.touch-btn.pressed').forEach(el => el.classList.remove('pressed'));
         }
         pauseModal.classList.toggle('hidden', !paused);
         document.body.dataset.state = paused ? 'paused' : 'playing';
@@ -3112,29 +3282,20 @@
         pl.charge = 0;
         const targetX = pl.side === 'p1' ? COURT.RIGHT_HOOP_X : COURT.LEFT_HOOP_X;
         const val = computeShotValue(pl.x, pl.side);
-        addFloatingText(pl.x, pl.y - 165, ch.superName.toUpperCase() + '!', '#FFBA20', 1.15, 1.3);
-
-        // Buff-based supers (5s active!)
-        if (ch.id === 'nba') {
-          pl.buffJumpTimer = 5.0;
-          AudioFX.playSuperArm();
-          syncHudDOM();
-          return;
-        }
-        if (ch.id === 'schema_p') {
-          pl.buffSpeedTimer = 5.0;
-          AudioFX.playSuperArm();
-          syncHudDOM();
-          return;
+        // Schema P gets its dedicated "IO SONO VELOCITÀ" overlay instead of a small floating label
+        if (ch.id !== 'schema_p') {
+          addFloatingText(pl.x, pl.y - 165, ch.superName.toUpperCase() + '!', '#FFBA20', 1.15, 1.3);
         }
 
-        // Animation-based supers
+        // Animation-based supers (all supers are timed spectacle animations now)
         let dur = 2.0;
         if (ch.id === 'fra') { dur = 3.0; AudioFX.playDonkey(); }
         else if (ch.id === 'andrew') { dur = 3.0; AudioFX.playSuperArm(); }
         else if (ch.id === 'oracolo') { dur = 2.1; AudioFX.playFart(); }
         else if (ch.id === 'uomo_saggio') { dur = 2.4; AudioFX.playClick(); }
         else if (ch.id === 'occhio_di_falco') { dur = 2.0; AudioFX.playLockOn(); }
+        else if (ch.id === 'schema_p') { dur = 1.85; AudioFX.playSuperArm(); }
+        else if (ch.id === 'nba') { dur = 2.55; AudioFX.playSuperArm(); }
         else { dur = 2.0; AudioFX.playSuperArm(); }
 
         pl.superActive = {
@@ -3151,6 +3312,7 @@
           nextEmit: 0,
           extra: {},
         };
+        pl.superSpin = 0;
         ball.holder = pl.side;
         ball.inShot = false;
         pl.facing = pl.side === 'p1' ? 1 : -1;
@@ -3288,15 +3450,117 @@
             AudioFX.playShoot();
             launchShot(pl, 0.72, true);
           }
+        } else if (s.id === 'schema_p') {
+          // Supersonic dash to the rim + maximum-speed dunk (~1.85s)
+          const dashEndX = s.targetX - dir * 54;
+          if (p < 0.66) {
+            const k = p / 0.66;
+            const pos = Math.pow(k, 1.35);
+            pl.x = s.startX + (dashEndX - s.startX) * pos;
+            pl.y = COURT.GROUND_Y;
+            pl.onGround = true;
+            pl.facing = dir;
+            pl.scaleX = 1.12; pl.scaleY = 0.9;
+            const dBounce = Math.abs(Math.sin(s.t * 26)) * 26;
+            ball.x = pl.x + dir * 34; ball.y = pl.y - 26 - dBounce;
+            ball.rot += dt * 26;
+            pl.afterimages.push({ x: pl.x, y: pl.y, facing: pl.facing, life: 0.26 });
+            if (Math.random() < 0.85) {
+              spawnParticle(pl.x - dir * (18 + Math.random() * 46), pl.y - 18 - Math.random() * 98, -dir * (240 + Math.random() * 280), (Math.random() - 0.5) * 40, 6 + Math.random() * 7, Math.random() < 0.5 ? '#7DF9FF' : '#FFFFFF', 0.28, 0);
+            }
+          } else if (p < 0.9) {
+            const k = (p - 0.66) / 0.24;
+            const ease = 1 - Math.pow(1 - k, 2);
+            pl.x = dashEndX + (s.targetX - dir * 24 - dashEndX) * ease;
+            pl.y = COURT.GROUND_Y - Math.sin(Math.min(1, k * 1.08) * Math.PI * 0.5) * (COURT.GROUND_Y - (COURT.HOOP_Y + 66));
+            pl.onGround = false;
+            pl.facing = dir;
+            pl.scaleX = 1; pl.scaleY = 1;
+            ball.x = pl.x + dir * 30; ball.y = pl.y - 108;
+            pl.afterimages.push({ x: pl.x, y: pl.y, facing: pl.facing, life: 0.22 });
+            if (k >= 0.8 && !s.fired) {
+              s.fired = true;
+              shakeTrauma = Math.max(shakeTrauma, 0.82);
+              hitstopTimer = 0.05;
+              burstParticles(s.targetX, COURT.HOOP_Y + 20, 24, ['#7DF9FF', '#FFFFFF', '#FFBA20'], 380, 8, 0.55, 420);
+              ball.x = s.targetX; ball.y = COURT.HOOP_Y + 12;
+              registerBasket(pl.side, s.shotValue);
+            }
+          } else {
+            pl.x = s.targetX - dir * 24;
+            pl.y = COURT.HOOP_Y + 66;
+            pl.onGround = false;
+            pl.scaleX = 1; pl.scaleY = 1;
+            ball.x = s.targetX; ball.y = COURT.HOOP_Y + 12;
+          }
+        } else if (s.id === 'nba') {
+          // Terzo tempo (euro-step) + mid-air somersault + slam dunk (~2.55s)
+          const groundTakeX = s.targetX - dir * 132;
+          if (p < 0.30) {
+            const k = p / 0.30;
+            const stride = k < 0.5
+              ? (1 - Math.pow(1 - k / 0.5, 2)) * 0.52
+              : 0.52 + (1 - Math.pow(1 - (k - 0.5) / 0.5, 2)) * 0.48;
+            pl.x = s.startX + (groundTakeX - s.startX) * stride;
+            pl.y = COURT.GROUND_Y - Math.abs(Math.sin(k * Math.PI * 2)) * 20;
+            pl.facing = dir;
+            pl.onGround = pl.y >= COURT.GROUND_Y - 1;
+            pl.scaleX = 1; pl.scaleY = 1;
+            const dBounce = Math.abs(Math.sin(k * Math.PI * 2)) * 34;
+            ball.x = pl.x + dir * 34; ball.y = pl.y - 30 - dBounce;
+            ball.rot += dt * 20;
+          } else if (p < 0.40) {
+            const k = (p - 0.30) / 0.10;
+            pl.x = groundTakeX;
+            pl.y = COURT.GROUND_Y;
+            pl.facing = dir;
+            pl.onGround = true;
+            pl.scaleX = 1.08; pl.scaleY = 0.9;
+            ball.x = pl.x + dir * 30; ball.y = pl.y - 62 - k * 42;
+          } else if (p < 0.86) {
+            const k = (p - 0.40) / 0.46;
+            const endX = s.targetX - dir * 22;
+            const endY = COURT.HOOP_Y + 74;
+            pl.x = groundTakeX + (endX - groundTakeX) * (1 - Math.pow(1 - k, 1.7));
+            pl.y = COURT.GROUND_Y + (endY - COURT.GROUND_Y) * k - Math.sin(k * Math.PI) * 205;
+            pl.onGround = false;
+            pl.facing = dir;
+            pl.scaleX = 1; pl.scaleY = 1;
+            const flipK = Math.max(0, Math.min(1, (k - 0.06) / 0.72));
+            const flipEase = flipK < 0.5 ? 2 * flipK * flipK : 1 - Math.pow(-2 * flipK + 2, 2) / 2;
+            pl.superSpin = Math.PI * 2 * flipEase;
+            if (flipK > 0 && flipK < 1 && Math.random() < 0.8) {
+              spawnParticle(pl.x + (Math.random() - 0.5) * 54, pl.y - 40 - Math.random() * 70, -dir * (70 + Math.random() * 90), (Math.random() - 0.5) * 100, 6 + Math.random() * 7, Math.random() < 0.5 ? '#4263EB' : '#FFBA20', 0.34, 0);
+            }
+            ball.x = pl.x + dir * 30; ball.y = pl.y - 106;
+            ball.rot += dt * 16;
+            if (k >= 0.84 && !s.fired) {
+              s.fired = true;
+              pl.superSpin = 0;
+              shakeTrauma = Math.max(shakeTrauma, 0.82);
+              hitstopTimer = 0.045;
+              burstParticles(s.targetX, COURT.HOOP_Y + 20, 22, ['#4263EB', '#FFBA20', '#FFFFFF'], 360, 8, 0.5, 420);
+              ball.x = s.targetX; ball.y = COURT.HOOP_Y + 12;
+              registerBasket(pl.side, s.shotValue);
+            }
+          } else {
+            pl.x = s.targetX - dir * 22;
+            pl.y = COURT.HOOP_Y + 74;
+            pl.onGround = false;
+            pl.scaleX = 1; pl.scaleY = 1;
+            pl.superSpin = 0;
+            ball.x = s.targetX; ball.y = COURT.HOOP_Y + 12;
+          }
         }
 
         // Prevent opponent collision interference during aerial dunk supers
-        if (s.id === 'fra' || s.id === 'totso' || s.id === 'oracolo') {
+        if (s.id === 'fra' || s.id === 'totso' || s.id === 'oracolo' || s.id === 'schema_p' || s.id === 'nba') {
           opp.stealCooldown = Math.max(opp.stealCooldown, 0.1);
         }
 
         if (s.t >= s.dur) {
           pl.superActive = null;
+          pl.superSpin = 0;
           pl.muscleScale = 1;
           if (pl.y < COURT.GROUND_Y) pl.onGround = false;
         }
@@ -3477,6 +3741,12 @@
         pl.scaleX += (1 - pl.scaleX) * Math.min(1, dt * 14);
         pl.scaleY += (1 - pl.scaleY) * Math.min(1, dt * 14);
 
+        // Afterimages decay (also during active super moves)
+        for (let i = pl.afterimages.length - 1; i >= 0; i--) {
+          pl.afterimages[i].life -= dt;
+          if (pl.afterimages[i].life <= 0) pl.afterimages.splice(i, 1);
+        }
+
         if (pl.superActive) {
           updateSuperMove(pl, dt);
           return;
@@ -3542,12 +3812,6 @@
         // Flames around armed super player
         if (pl.superArmed && Math.random() < 0.65) {
           spawnParticle(pl.x + (Math.random() - 0.5) * 56, pl.y - 18 - Math.random() * 88, (Math.random() - 0.5) * 30, -90 - Math.random() * 90, 9 + Math.random() * 6, Math.random() < 0.5 ? '#FF5A1F' : '#FFBA20', 0.38, -40);
-        }
-
-        // Afterimages decay
-        for (let i = pl.afterimages.length - 1; i >= 0; i--) {
-          pl.afterimages[i].life -= dt;
-          if (pl.afterimages[i].life <= 0) pl.afterimages.splice(i, 1);
         }
       }
 
@@ -3627,21 +3891,37 @@
         const p1Left = keys.left || touchHeld.left;
         const p1Right = keys.right || touchHeld.right;
         const p1Shoot = keys.shoot || touchHeld.shoot;
+        const p1StealHeld = keys.steal || touchHeld.steal;
         const p1Inp = { left: p1Left, right: p1Right, jump: jumpJustPressed };
         jumpJustPressed = false;
 
-        // Shooting / Stealing for P1
+        // Shooting (only while holding the ball, starts on a fresh press)
         if (ball.holder === 'p1' && !p1.superActive) {
-          if (p1Shoot) {
+          if (p1Shoot && !shootWasHeld && !p1.charging) {
             p1.charging = true;
-            p1.charge = Math.min(1, p1.charge + dt / 0.85);
-          } else if (shootWasHeld && p1.charging) {
-            launchShot(p1, p1.charge, false);
+            p1.charge = 0;
           }
-        } else if (stealTapQueued || (p1Shoot && !shootWasHeld)) {
-          attemptSteal(p1, cpu);
+          if (p1.charging) {
+            if (p1Shoot) {
+              p1.charge = Math.min(1, p1.charge + dt / 0.85);
+            } else {
+              launchShot(p1, p1.charge, false);
+            }
+          }
+        } else if (p1.charging) {
+          // Lost possession (or super started) while charging: cancel the shot, never fire it
+          p1.charging = false;
+          p1.charge = 0;
+        }
+
+        // Stealing (only while defending, never fires a shot afterwards)
+        if (ball.holder !== 'p1' && !p1.superActive) {
+          if (stealTapQueued || (p1StealHeld && !stealWasHeld)) {
+            attemptSteal(p1, cpu);
+          }
         }
         shootWasHeld = p1Shoot;
+        stealWasHeld = p1StealHeld;
         stealTapQueued = false;
 
         // CPU AI
@@ -4279,12 +4559,20 @@
           ctx.beginPath(); ctx.ellipse(0, -drawH * 0.5, drawW * 0.65, drawH * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.scale(pl.facing, 1);
+        const spin = pl.superSpin || 0;
         const lungeK = pl.stealLunge > 0 ? Math.sin((pl.stealLunge / 0.16) * Math.PI) : 0;
-        if (lungeK > 0) {
-          ctx.translate(lungeK * 5, 0);
-          ctx.rotate(lungeK * 0.075);
+        if (spin) {
+          // NBA mid-air somersault around the body center
+          ctx.translate(0, -drawH * 0.52);
+          ctx.rotate(spin);
+          ctx.drawImage(profileSprite, -drawW / 2, -drawH / 2, drawW, drawH);
+        } else {
+          if (lungeK > 0) {
+            ctx.translate(lungeK * 5, 0);
+            ctx.rotate(lungeK * 0.075);
+          }
+          ctx.drawImage(profileSprite, -drawW / 2, -drawH, drawW, drawH);
         }
-        ctx.drawImage(profileSprite, -drawW / 2, -drawH, drawW, drawH);
         if (!s) drawPlayerActionArm(pl, drawW, drawH, ch);
         ctx.restore();
 
@@ -4383,6 +4671,57 @@
             ctx.stroke();
             ctx.restore();
           }
+        });
+      }
+
+      function drawSuperOverlayTexts() {
+        [p1, cpu].forEach(pl => {
+          const s = pl.superActive;
+          if (!s || s.id !== 'schema_p') return;
+          const k = s.t / s.dur;
+          const dir = pl.side === 'p1' ? 1 : -1;
+          // Full-screen horizontal supersonic speed streaks
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 12; i++) {
+            const ly = 88 + ((i * 47 + s.t * 520) % 470);
+            const len = 110 + (i % 3) * 70;
+            const lx = (((s.t * 2600 * dir + i * 213) % (COURT.W + 500)) + COURT.W + 500) % (COURT.W + 500) - 250;
+            ctx.strokeStyle = i % 2 === 0 ? 'rgba(125,249,255,0.55)' : 'rgba(255,255,255,0.45)';
+            ctx.lineWidth = 4 + (i % 3) * 2;
+            ctx.beginPath();
+            ctx.moveTo(lx, ly);
+            ctx.lineTo(lx + len * dir, ly);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Giant "IO SONO VELOCITÀ" overlay
+          const label = 'IO SONO VELOCITÀ';
+          const fade = k > 0.84 ? Math.max(0, 1 - (k - 0.84) / 0.16) : 1;
+          const popIn = Math.min(1, s.t / 0.16);
+          const basePop = 1.28;
+          const scale = (basePop - (basePop - 1) * popIn) * (1 + 0.02 * Math.sin(s.t * 26));
+          ctx.save();
+          ctx.globalAlpha = fade;
+          ctx.translate(COURT.MID_X, 300);
+          ctx.scale(scale, scale);
+          let fs = 90;
+          ctx.font = `italic 900 ${fs}px "Arial Black", Impact, sans-serif`;
+          const textW = ctx.measureText(label).width;
+          const maxBaseW = 1120 / basePop;
+          if (textW > maxBaseW) fs = Math.floor(fs * maxBaseW / textW);
+          ctx.font = `italic 900 ${fs}px "Arial Black", Impact, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#0B1B33'; ctx.lineWidth = 24;
+          ctx.strokeText(label, 0, 0);
+          ctx.strokeStyle = '#19C8E6'; ctx.lineWidth = 12;
+          ctx.strokeText(label, 0, 0);
+          ctx.fillStyle = '#F8FDFF';
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
         });
       }
 
@@ -4499,6 +4838,8 @@
           ctx.restore();
         }
 
+        drawSuperOverlayTexts();
+
         ctx.restore();
       }
 
@@ -4545,8 +4886,14 @@
           e.preventDefault();
         }
         if (e.key === 'x' || e.key === 'X') {
-          if (!keys.shoot && ball.holder !== 'p1') stealTapQueued = true;
-          keys.shoot = true;
+          if (ball.holder === 'p1' && !p1.superActive) keys.shoot = true;
+          e.preventDefault();
+        }
+        if (e.key === 'c' || e.key === 'C') {
+          if (ball.holder !== 'p1' && !p1.superActive && !keys.steal) {
+            keys.steal = true;
+            stealTapQueued = true;
+          }
           e.preventDefault();
         }
         if (e.key === 's' || e.key === 'S') {
@@ -4560,12 +4907,16 @@
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
         if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.jump = false;
         if (e.key === 'x' || e.key === 'X') keys.shoot = false;
+        if (e.key === 'c' || e.key === 'C') keys.steal = false;
       });
 
       const clearAllInputs = () => {
-        keys.left = keys.right = keys.jump = keys.shoot = false;
-        touchHeld.left = touchHeld.right = touchHeld.jump = touchHeld.shoot = false;
+        keys.left = keys.right = keys.jump = keys.shoot = keys.steal = false;
+        touchHeld.left = touchHeld.right = touchHeld.jump = touchHeld.shoot = touchHeld.steal = false;
         activePointers.clear();
+        shootWasHeld = false;
+        stealWasHeld = false;
+        stealTapQueued = false;
         document.querySelectorAll('.touch-btn.pressed').forEach(el => el.classList.remove('pressed'));
       };
       window.addEventListener('blur', clearAllInputs);
@@ -4574,17 +4925,20 @@
       // Real multi-touch Pointer Events binding
       function bindTouchButton(el, action) {
         const updateFromPointers = () => {
-          touchHeld.left = touchHeld.right = touchHeld.jump = touchHeld.shoot = false;
+          touchHeld.left = touchHeld.right = touchHeld.jump = touchHeld.shoot = touchHeld.steal = false;
           activePointers.forEach(a => { touchHeld[a] = true; });
         };
         el.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           AudioFX.ensure();
+          // Each action only responds to its own possession state
+          if (action === 'shoot' && (ball.holder !== 'p1' || p1.superActive)) return;
+          if (action === 'steal' && (ball.holder === 'p1' || p1.superActive)) return;
           el.setPointerCapture && el.setPointerCapture(e.pointerId);
           activePointers.set(e.pointerId, action);
           el.classList.add('pressed');
           if (action === 'jump') jumpJustPressed = true;
-          if (action === 'shoot' && ball.holder !== 'p1') stealTapQueued = true;
+          if (action === 'steal') stealTapQueued = true;
           updateFromPointers();
         });
         const release = (e) => {
@@ -4601,6 +4955,7 @@
       bindTouchButton(document.getElementById('touchRight'), 'right');
       bindTouchButton(document.getElementById('touchJump'), 'jump');
       bindTouchButton(document.getElementById('touchShoot'), 'shoot');
+      bindTouchButton(document.getElementById('touchSteal'), 'steal');
 
       // Disable double-tap / double-click zoom and pinch zoom on mobile browsers
       // (iOS Safari ignores user-scalable=no, so CSS touch-action + JS fallback are both needed)
@@ -4628,6 +4983,20 @@
       document.getElementById('settingsAudioBtn').addEventListener('click', () => { AudioFX.toggle(); syncSoundButtons(); });
       document.getElementById('hudPauseBtn').addEventListener('click', (e) => { e.currentTarget.blur(); togglePause(); });
       document.getElementById('p1SuperBtn').addEventListener('click', (e) => { e.currentTarget.blur(); armSuperMove(p1); });
+      const touchSuperBtn = document.getElementById('touchSuper');
+      touchSuperBtn.addEventListener('pointerdown', (e) => {
+        AudioFX.ensure();
+        if (touchSuperBtn.classList.contains('ready')) touchSuperBtn.classList.add('pressed');
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(evt => {
+        touchSuperBtn.addEventListener(evt, () => touchSuperBtn.classList.remove('pressed'));
+      });
+      touchSuperBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (!touchSuperBtn.classList.contains('ready')) return;
+        e.currentTarget.blur();
+        armSuperMove(p1);
+      });
 
       document.querySelectorAll('.diff-btn').forEach(btn => {
         btn.addEventListener('click', () => {
