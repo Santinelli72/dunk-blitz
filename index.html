@@ -763,11 +763,29 @@
       .menu-footer { display: none; }
     }
 
-    /* TOURNAMENT BRACKET */
+    /* TOURNAMENT BRACKET — vivid arena board */
     #screenBracket {
-      background: rgba(19, 23, 46, 0.84);
-      gap: clamp(8px, 1.6vh, 18px);
+      --bracket-gap: clamp(10px, 2vw, 24px);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255, 90, 31, 0.28), transparent 42%),
+        radial-gradient(circle at 88% 92%, rgba(0, 113, 244, 0.30), transparent 46%),
+        radial-gradient(circle at 50% 50%, rgba(255, 186, 32, 0.10), transparent 60%),
+        linear-gradient(155deg, rgba(12, 16, 38, 0.96), rgba(24, 30, 68, 0.95));
+      gap: clamp(8px, 1.6vh, 16px);
     }
+    #screenBracket::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      background-size: 34px 34px;
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 82%);
+      mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 82%);
+      pointer-events: none;
+    }
+    #screenBracket > * { position: relative; z-index: 1; }
 
     .bracket-header {
       flex-shrink: 0;
@@ -779,12 +797,50 @@
     .bracket-header > :first-child { justify-self: start; }
     .bracket-header > :last-child { justify-self: end; }
 
+    .bracket-title {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .bracket-title svg {
+      width: clamp(18px, 3.4vh, 26px);
+      height: clamp(18px, 3.4vh, 26px);
+      color: var(--arcade-gold);
+      filter: drop-shadow(0 2px 0 var(--ink-outline));
+      flex-shrink: 0;
+    }
+
+    .bracket-status {
+      padding: 6px 14px;
+      font-family: var(--font-display);
+      font-size: clamp(10px, 1.4vw, 13px);
+      text-transform: uppercase;
+      white-space: nowrap;
+      border-width: 3px;
+      border-radius: 9999px;
+      box-shadow: 0 4px 0 var(--ink-outline);
+      transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+    .bracket-status.is-active { background: linear-gradient(180deg, #FF7A2F, #E04412); color: #FFFFFF; }
+    .bracket-status.is-champion.is-player {
+      background: linear-gradient(180deg, #FFD24A, #FF9F0A);
+      color: var(--ink-outline);
+      box-shadow: 0 4px 0 var(--ink-outline), 0 0 18px rgba(255, 186, 32, 0.75);
+    }
+    .bracket-status.is-champion.is-cpu {
+      background: linear-gradient(180deg, #3D9BFF, #0058BF);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 var(--ink-outline), 0 0 18px rgba(0, 113, 244, 0.65);
+    }
+    .bracket-status.is-eliminated { background: linear-gradient(180deg, #EF4444, #B91C1C); color: #FFFFFF; }
+
     .bracket-grid {
       flex: 1 1 auto;
       min-height: 0;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: clamp(12px, 2.5vw, 30px);
+      gap: var(--bracket-gap);
       align-items: stretch;
       width: 100%;
       max-width: 1180px;
@@ -797,71 +853,241 @@
     }
 
     .bracket-col {
+      position: relative;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: clamp(3px, 0.8vh, 8px);
       min-height: 0;
+      min-width: 0;
+      padding: clamp(5px, 1vh, 10px) clamp(5px, 0.8vw, 10px) clamp(6px, 1.1vh, 12px);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035));
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: clamp(12px, 1.6vw, 20px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 10px 22px rgba(0, 0, 0, 0.24);
+      transition: border-color 200ms ease, box-shadow 200ms ease;
     }
+    .bracket-col.is-final {
+      background: linear-gradient(180deg, rgba(255, 186, 32, 0.20), rgba(255, 90, 31, 0.08) 55%, rgba(255, 255, 255, 0.04));
+      border-color: rgba(255, 186, 32, 0.55);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 24px rgba(0, 0, 0, 0.26), 0 0 22px rgba(255, 186, 32, 0.18);
+    }
+    .bracket-col:not(.is-final)::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: calc(-1 * var(--bracket-gap));
+      width: var(--bracket-gap);
+      height: 3px;
+      background: linear-gradient(90deg, rgba(255, 186, 32, 0.15), rgba(255, 186, 32, 0.75));
+      border-radius: 9999px;
+      box-shadow: 0 0 8px rgba(255, 186, 32, 0.45);
+      transform: translateY(-50%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
     .bracket-col-title, .bracket-col-sub { flex-shrink: 0; }
     .bracket-matches {
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: clamp(8px, 1.6vh, 16px);
+      gap: clamp(5px, 1.1vh, 12px);
     }
 
     .bracket-col-title {
       margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       text-align: center;
       font-family: var(--font-display);
-      font-size: clamp(14px, 1.7vw, 20px);
+      font-size: clamp(13px, 1.7vw, 20px);
       color: var(--arcade-gold);
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+      text-shadow: 0 2px 0 var(--ink-outline), 1px 1px 0 var(--ink-outline), -1px -1px 0 var(--ink-outline);
     }
+    .bracket-col-title::before, .bracket-col-title::after {
+      content: '';
+      flex: 1 1 0;
+      height: 2px;
+      max-width: 26px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent, rgba(255, 186, 32, 0.7));
+    }
+    .bracket-col-title::after { background: linear-gradient(90deg, rgba(255, 186, 32, 0.7), transparent); }
 
     .bracket-col-sub {
+      align-self: center;
+      padding: 1px 9px;
+      border-radius: 9999px;
+      background: rgba(8, 11, 28, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       text-align: center;
-      font-size: 11px;
+      font-size: clamp(8px, 0.95vw, 11px);
       font-weight: 800;
-      color: rgba(255,255,255,0.78);
-      margin-top: -8px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.82);
+      margin-top: -2px;
+      white-space: nowrap;
     }
 
     .b-match {
-      background: var(--surface);
-      border: 4px solid var(--ink-outline);
-      border-radius: 14px;
-      padding: 6px;
-      box-shadow: 0 5px 0 var(--ink-outline);
+      position: relative;
+      min-width: 0;
+      background: linear-gradient(180deg, #2E386E, #1C2348);
+      border: 3px solid var(--ink-outline);
+      border-radius: 13px;
+      padding: 4px;
+      box-shadow: 0 4px 0 var(--ink-outline), inset 0 1px 0 rgba(255, 255, 255, 0.22);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
-    .b-match.player-path { border-color: var(--arcade-gold); }
+    .b-match.player-path { border-color: rgba(255, 186, 32, 0.85); }
+    .b-match.is-current {
+      border-color: var(--arcade-gold);
+      box-shadow: 0 0 0 2px rgba(255, 186, 32, 0.35), 0 4px 0 var(--ink-outline), 0 0 18px rgba(255, 186, 32, 0.55);
+      animation: bracketCurrentPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes bracketCurrentPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(255, 186, 32, 0.28), 0 4px 0 var(--ink-outline), 0 0 12px rgba(255, 186, 32, 0.42); }
+      50% { box-shadow: 0 0 0 3px rgba(255, 186, 32, 0.55), 0 4px 0 var(--ink-outline), 0 0 22px rgba(255, 140, 32, 0.72); }
+    }
 
     .b-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 4px 8px;
+      gap: 5px;
+      min-width: 0;
+      padding: 3px 7px;
       border-radius: 8px;
-      background: var(--surface-soft);
+      background: rgba(255, 255, 255, 0.10);
+      border: 2px solid transparent;
+      color: #FFFFFF;
       font-weight: 800;
-      font-size: clamp(11px, 1.15vw, 14px);
+      font-size: clamp(9px, 2.1vh, 14px);
+      min-height: clamp(18px, 5.2vh, 30px);
     }
-    .b-row.is-winner-p1 { background: var(--primary); color: #FFFFFF; border: 2px solid var(--ink-outline); }
-    .b-row.is-winner-cpu { background: var(--secondary); color: #FFFFFF; border: 2px solid var(--ink-outline); }
-    .b-row.is-loser { opacity: 0.6; }
-    .b-row-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .b-row.is-winner-p1 {
+      background: linear-gradient(90deg, #FF5A1F, #FFBA20);
+      color: var(--ink-outline);
+      border-color: var(--ink-outline);
+      box-shadow: 0 0 10px rgba(255, 186, 32, 0.45);
+    }
+    .b-row.is-winner-cpu {
+      background: linear-gradient(90deg, #0058BF, #2F8CFF);
+      color: #FFFFFF;
+      border-color: var(--ink-outline);
+      box-shadow: 0 0 10px rgba(0, 113, 244, 0.45);
+    }
+    .b-row.is-loser { opacity: 0.5; filter: saturate(0.55); }
+    .b-row.is-tbd {
+      border: 2px dashed rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.6);
+      font-style: italic;
+    }
+    .b-row-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
     .b-row-left img {
-      width: 24px; height: 24px; border-radius: 9999px;
-      border: 2px solid var(--ink-outline); background: #FFF; object-fit: contain; flex-shrink: 0;
+      width: clamp(14px, 4.4vh, 26px);
+      height: clamp(14px, 4.4vh, 26px);
+      border-radius: 9999px;
+      border: 2px solid var(--ink-outline);
+      background: #FFF;
+      object-fit: contain;
+      flex-shrink: 0;
     }
-    .b-row-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .b-row-score { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .b-row-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .b-me-tag {
+      flex-shrink: 0;
+      padding: 0 4px;
+      border-radius: 9999px;
+      background: var(--arcade-gold);
+      color: var(--ink-outline);
+      border: 1px solid var(--ink-outline);
+      font-family: var(--font-display);
+      font-size: 0.72em;
+      line-height: 1.35;
+    }
+    .b-row.is-winner-p1 .b-me-tag { background: var(--ink-outline); color: var(--arcade-gold); border-color: var(--arcade-gold); }
+    .b-row-score {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+      padding: 0 2px;
+    }
+
+    .b-champion {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 0.7vw, 8px);
+      padding: clamp(3px, 0.8vh, 7px) clamp(5px, 0.8vw, 9px);
+      border-radius: 12px;
+      background: linear-gradient(135deg, #FFE066, #FFB020 55%, #FF7A1F);
+      border: 3px solid var(--ink-outline);
+      box-shadow: 0 4px 0 var(--ink-outline), 0 0 18px rgba(255, 186, 32, 0.55);
+      color: var(--ink-outline);
+      animation: bracketChampionGlow 1.8s ease-in-out infinite;
+    }
+    .b-champion.is-cpu {
+      background: linear-gradient(135deg, #3D9BFF, #0058BF);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 var(--ink-outline), 0 0 18px rgba(0, 113, 244, 0.65);
+    }
+    .b-champion.is-pending {
+      background: rgba(8, 11, 28, 0.42);
+      border: 2px dashed rgba(255, 186, 32, 0.45);
+      box-shadow: none;
+      color: rgba(255, 255, 255, 0.65);
+      animation: none;
+    }
+    @keyframes bracketChampionGlow {
+      0%, 100% { box-shadow: 0 4px 0 var(--ink-outline), 0 0 12px rgba(255, 186, 32, 0.4); }
+      50% { box-shadow: 0 4px 0 var(--ink-outline), 0 0 24px rgba(255, 186, 32, 0.8); }
+    }
+    .b-champion-icon {
+      width: clamp(18px, 4vh, 26px);
+      height: clamp(18px, 4vh, 26px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .b-champion-icon svg { width: 100%; height: 100%; }
+    .b-champion-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; }
+    .b-champion-kicker {
+      font-family: var(--font-display);
+      font-size: clamp(7px, 1.45vh, 10px);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    .b-champion-name {
+      font-family: var(--font-display);
+      font-size: clamp(10px, 2.1vh, 15px);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .b-champion img {
+      width: clamp(22px, 5.2vh, 34px);
+      height: clamp(22px, 5.2vh, 34px);
+      border-radius: 9999px;
+      border: 2px solid var(--ink-outline);
+      background: #FFF;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
 
     .bracket-footer {
       flex-shrink: 0;
@@ -869,6 +1095,9 @@
       align-items: center;
       justify-content: center;
       gap: 16px;
+    }
+    .bracket-footer .gioca-btn {
+      box-shadow: 0 7px 0 var(--ink-outline), 0 0 18px rgba(255, 186, 32, 0.55), inset 0 5px 0 rgba(255, 255, 255, 0.34);
     }
 
     /* Compact tournament bracket for phones in landscape (short viewport height) */
@@ -885,37 +1114,57 @@
         box-shadow: 0 3px 0 var(--ink-outline);
       }
       #screenBracket .select-title { font-size: clamp(16px, 4.6vh, 22px); }
-      #bracketStatusText {
-        padding: 3px 10px !important;
-        font-size: clamp(9px, 2.6vh, 12px) !important;
+      .bracket-status {
+        padding: 3px 10px;
+        font-size: clamp(9px, 2.6vh, 12px);
         border-width: 2px;
+        box-shadow: 0 3px 0 var(--ink-outline);
       }
-      .bracket-grid { gap: clamp(6px, 1.6vw, 14px); }
-      .bracket-col { gap: clamp(2px, 0.8vh, 6px); }
-      .bracket-col-title { font-size: clamp(11px, 2.8vh, 16px); }
-      .bracket-col-sub { font-size: clamp(8px, 1.8vh, 10px); margin-top: -3px; }
-      .bracket-matches {
-        justify-content: flex-start;
-        gap: clamp(3px, 1.1vh, 8px);
+      .bracket-grid { --bracket-gap: clamp(7px, 1.6vw, 14px); }
+      .bracket-col {
+        gap: clamp(2px, 0.8vh, 6px);
+        padding: clamp(3px, 0.7vh, 7px) clamp(3px, 0.8vw, 8px);
+        border-radius: clamp(10px, 2.4vh, 16px);
       }
+      .bracket-col-title { font-size: clamp(11px, 2.8vh, 16px); letter-spacing: 0.4px; }
+      .bracket-col-title::before, .bracket-col-title::after { max-width: 16px; }
+      .bracket-col-sub { font-size: clamp(8px, 1.8vh, 10px); margin-top: -1px; padding: 0 6px; }
+      .bracket-matches { gap: clamp(3px, 1.1vh, 8px); }
       .b-match {
         border-width: 2.5px;
         border-radius: 10px;
         padding: 3px;
         gap: 2px;
-        box-shadow: 0 3px 0 var(--ink-outline);
+        box-shadow: 0 3px 0 var(--ink-outline), inset 0 1px 0 rgba(255, 255, 255, 0.18);
       }
       .b-row {
         padding: 1px 5px;
         border-radius: 6px;
-        font-size: clamp(9px, 2vh, 12px);
-        min-height: clamp(18px, 4.9vh, 25px);
+        font-size: clamp(9px, 2.1vh, 12px);
+        min-height: clamp(18px, 5.2vh, 25px);
+        gap: 4px;
       }
       .b-row.is-winner-p1, .b-row.is-winner-cpu { border-width: 1.5px; }
       .b-row-left { gap: 4px; }
       .b-row-left img {
-        width: clamp(15px, 4.2vh, 22px);
-        height: clamp(15px, 4.2vh, 22px);
+        width: clamp(14px, 4.2vh, 22px);
+        height: clamp(14px, 4.2vh, 22px);
+        border-width: 1.5px;
+      }
+      .b-champion {
+        border-width: 2.5px;
+        border-radius: 10px;
+        padding: 2px 5px;
+        gap: 4px;
+        box-shadow: 0 3px 0 var(--ink-outline);
+      }
+      .b-champion.is-pending { border-width: 2px; }
+      .b-champion-icon { width: clamp(14px, 3.6vh, 20px); height: clamp(14px, 3.6vh, 20px); }
+      .b-champion-kicker { font-size: clamp(6px, 1.4vh, 9px); }
+      .b-champion-name { font-size: clamp(9px, 2.1vh, 13px); }
+      .b-champion img {
+        width: clamp(18px, 4.8vh, 28px);
+        height: clamp(18px, 4.8vh, 28px);
         border-width: 1.5px;
       }
       .bracket-footer .gioca-btn {
@@ -929,13 +1178,20 @@
       #screenBracket { padding: 5px 10px; gap: 4px; }
       #screenBracket .icon-btn { width: 34px; height: 34px; }
       #screenBracket .select-title { font-size: 16px; }
-      .bracket-col { gap: 2px; }
+      .bracket-title svg { width: 16px; height: 16px; }
+      .bracket-col { gap: 2px; padding: 3px 4px; }
       .bracket-matches { gap: 2px; }
       .b-match { padding: 2px; gap: 1px; border-width: 2px; }
       .b-row { min-height: 16px; padding: 0 4px; font-size: 9px; }
       .b-row-left img { width: 14px; height: 14px; }
       .bracket-col-title { font-size: 11px; }
-      .bracket-col-sub { font-size: 8px; margin-top: -2px; }
+      .bracket-col-title::before, .bracket-col-title::after { display: none; }
+      .bracket-col-sub { font-size: 8px; margin-top: 0; padding: 0 5px; }
+      .b-champion { padding: 1px 4px; border-width: 2px; }
+      .b-champion-icon { width: 13px; height: 13px; }
+      .b-champion-kicker { font-size: 6px; }
+      .b-champion-name { font-size: 9px; }
+      .b-champion img { width: 16px; height: 16px; }
       .bracket-footer .gioca-btn { padding: 5px 22px; font-size: 14px; }
     }
 
@@ -1692,8 +1948,11 @@
       <button id="btnBracketMenu" type="button" class="icon-btn" aria-label="Torna al menu">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>
       </button>
-      <h1 class="select-title comic-sub">TABELLONE TORNEO</h1>
-      <span id="bracketStatusText" class="arcade-card" style="padding:6px 14px; font-family:var(--font-display); font-size:13px; text-transform:uppercase;">8 Giocatori</span>
+      <h1 class="select-title comic-sub bracket-title">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h14v5a7 7 0 01-14 0V3zm0 2H2v2a4 4 0 004 4V5zm14 0h3v2a4 4 0 01-4 4V5zM11 15h2v4h4v2H7v-2h4v-4z"/></svg>
+        TABELLONE TORNEO
+      </h1>
+      <span id="bracketStatusText" class="bracket-status arcade-card is-active">8 Giocatori</span>
     </header>
 
     <div id="bracketGrid" class="bracket-grid"></div>
@@ -2796,29 +3055,76 @@
         m.winner = winA ? m.pA : m.pB;
       }
 
+      function propagateTournamentBracket() {
+        if (!tournament) return;
+        const ms = tournament.matches;
+        if (ms[0].winner !== null && ms[1].winner !== null) {
+          ms[4].pA = ms[0].winner; ms[4].pB = ms[1].winner;
+        }
+        if (ms[2].winner !== null && ms[3].winner !== null) {
+          ms[5].pA = ms[2].winner; ms[5].pB = ms[3].winner;
+        }
+        if (ms[4].winner !== null && ms[5].winner !== null) {
+          ms[6].pA = ms[4].winner; ms[6].pB = ms[5].winner;
+        }
+      }
+
+      // If the player is knocked out, let the CPU sides play out the whole bracket
+      // so the board always shows every result and the tournament champion.
+      function completeTournamentWithCpu() {
+        if (!tournament) return;
+        const ms = tournament.matches;
+        propagateTournamentBracket();
+        for (let i = 0; i < ms.length; i++) {
+          const m = ms[i];
+          if (m.winner === null && m.pA !== null && m.pB !== null) {
+            simCpuBracketMatch(m);
+            propagateTournamentBracket();
+          }
+        }
+        propagateTournamentBracket();
+        if (ms[6].winner !== null) tournament.champion = ms[6].winner;
+      }
+
       function recordTournamentMatch(myScore, oppScore) {
         if (!tournament) return;
         const ms = tournament.matches;
+        const playerWon = myScore > oppScore;
+        const resolveWinner = (m) => playerWon
+          ? tournament.playerCharIdx
+          : (m.pA === tournament.playerCharIdx ? m.pB : m.pA);
+
         if (tournament.currentRound === 0) {
           ms[0].sA = myScore; ms[0].sB = oppScore;
-          ms[0].winner = myScore > oppScore ? ms[0].pA : ms[0].pB;
-          simCpuBracketMatch(ms[1]); simCpuBracketMatch(ms[2]); simCpuBracketMatch(ms[3]);
-          ms[4].pA = ms[0].winner; ms[4].pB = ms[1].winner;
-          ms[5].pA = ms[2].winner; ms[5].pB = ms[3].winner;
-          if (ms[0].winner !== tournament.playerCharIdx) tournament.playerEliminated = true;
-          else tournament.currentRound = 1;
+          ms[0].winner = resolveWinner(ms[0]);
+          if (playerWon) {
+            simCpuBracketMatch(ms[1]); simCpuBracketMatch(ms[2]); simCpuBracketMatch(ms[3]);
+            propagateTournamentBracket();
+            tournament.currentRound = 1;
+          } else {
+            tournament.playerEliminated = true;
+            completeTournamentWithCpu();
+          }
         } else if (tournament.currentRound === 1) {
           ms[4].sA = myScore; ms[4].sB = oppScore;
-          ms[4].winner = myScore > oppScore ? ms[4].pA : ms[4].pB;
-          simCpuBracketMatch(ms[5]);
-          ms[6].pA = ms[4].winner; ms[6].pB = ms[5].winner;
-          if (ms[4].winner !== tournament.playerCharIdx) tournament.playerEliminated = true;
-          else tournament.currentRound = 2;
+          ms[4].winner = resolveWinner(ms[4]);
+          if (playerWon) {
+            simCpuBracketMatch(ms[5]);
+            propagateTournamentBracket();
+            tournament.currentRound = 2;
+          } else {
+            tournament.playerEliminated = true;
+            completeTournamentWithCpu();
+          }
         } else {
           ms[6].sA = myScore; ms[6].sB = oppScore;
-          ms[6].winner = myScore > oppScore ? ms[6].pA : ms[6].pB;
-          if (ms[6].winner === tournament.playerCharIdx) tournament.champion = tournament.playerCharIdx;
-          else tournament.playerEliminated = true;
+          ms[6].winner = resolveWinner(ms[6]);
+          if (playerWon) {
+            tournament.champion = tournament.playerCharIdx;
+          } else {
+            tournament.playerEliminated = true;
+            tournament.champion = ms[6].winner;
+          }
         }
       }
 
@@ -2966,51 +3272,86 @@
       function renderBracketUI() {
         if (!tournament) return;
         const grid = document.getElementById('bracketGrid');
+        const trophySvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h14v5a7 7 0 01-14 0V3zm0 2H2v2a4 4 0 004 4V5zm14 0h3v2a4 4 0 01-4 4V5zM11 15h2v4h4v2H7v-2h4v-4z"/></svg>';
         const roundLabels = [
-          { title: 'Quarti', sub: 'CPU Facile', items: tournament.matches.slice(0, 4) },
-          { title: 'Semifinali', sub: 'CPU Normale', items: tournament.matches.slice(4, 6) },
-          { title: 'Finale', sub: 'CPU Difficile', items: tournament.matches.slice(6, 7) },
+          { title: 'Quarti', sub: 'CPU Facile', items: tournament.matches.slice(0, 4), offset: 0 },
+          { title: 'Semifinali', sub: 'CPU Normale', items: tournament.matches.slice(4, 6), offset: 4 },
+          { title: 'Finale', sub: 'CPU Difficile', items: tournament.matches.slice(6, 7), offset: 6 },
         ];
+        const playerActive = !tournament.playerEliminated && tournament.champion === null;
+        const currentMatchIdx = !playerActive ? -1
+          : tournament.currentRound === 0 ? 0
+          : tournament.currentRound === 1 ? 4 : 6;
+
         grid.innerHTML = '';
         roundLabels.forEach((col, ci) => {
+          const isFinalCol = ci === 2;
           const colEl = document.createElement('div');
-          colEl.className = 'bracket-col';
+          colEl.className = 'bracket-col' + (isFinalCol ? ' is-final' : '');
           colEl.innerHTML = `<h2 class="bracket-col-title">${col.title}</h2><span class="bracket-col-sub">${col.sub}</span>`;
           const matchesWrap = document.createElement('div');
           matchesWrap.className = 'bracket-matches';
           col.items.forEach((m, mi) => {
+            const matchIdx = col.offset + mi;
             const box = document.createElement('div');
-            const isPlayerMatch = mi === 0 && (m.pA === tournament.playerCharIdx || m.pB === tournament.playerCharIdx);
-            box.className = 'b-match' + (isPlayerMatch ? ' player-path' : '');
+            const involvesPlayer = m.pA === tournament.playerCharIdx || m.pB === tournament.playerCharIdx;
+            const isCurrent = matchIdx === currentMatchIdx;
+            const done = m.winner !== null;
+            box.className = 'b-match'
+              + (involvesPlayer ? ' player-path' : '')
+              + (isCurrent ? ' is-current' : '')
+              + (done ? ' is-done' : '');
             const rowHtml = (charIdx, score, isWin, isLose) => {
-              if (charIdx === null) return `<div class="b-row"><div class="b-row-left"><span class="b-row-name">Da definire</span></div><span class="b-row-score">-</span></div>`;
+              if (charIdx === null) return `<div class="b-row is-tbd"><div class="b-row-left"><span class="b-row-name">Da definire</span></div><span class="b-row-score">-</span></div>`;
               const ch = ROSTER[charIdx];
               const isMe = charIdx === tournament.playerCharIdx;
               const cls = isWin ? (isMe ? ' is-winner-p1' : ' is-winner-cpu') : (isLose ? ' is-loser' : '');
-              return `<div class="b-row${cls}"><div class="b-row-left"><img src="${sprites[ch.id].frontUrl}" alt="${ch.name}" /><span class="b-row-name">${ch.name}${isMe ? ' (TU)' : ''}</span></div><span class="b-row-score">${score !== null ? score : '-'}</span></div>`;
+              return `<div class="b-row${cls}"><div class="b-row-left"><img src="${sprites[ch.id].frontUrl}" alt="${ch.name}" /><span class="b-row-name">${ch.name}</span>${isMe ? '<span class="b-me-tag">TU</span>' : ''}</div><span class="b-row-score">${score !== null ? score : '-'}</span></div>`;
             };
-            const done = m.winner !== null;
             box.innerHTML =
               rowHtml(m.pA, m.sA, done && m.winner === m.pA, done && m.winner !== m.pA) +
               rowHtml(m.pB, m.sB, done && m.winner === m.pB, done && m.winner !== m.pB);
             matchesWrap.appendChild(box);
           });
           colEl.appendChild(matchesWrap);
+
+          if (isFinalCol) {
+            const championEl = document.createElement('div');
+            const champIdx = tournament.champion;
+            if (champIdx !== null) {
+              const ch = ROSTER[champIdx];
+              const isMe = champIdx === tournament.playerCharIdx;
+              championEl.className = 'b-champion' + (isMe ? ' is-player' : ' is-cpu');
+              championEl.innerHTML = `<div class="b-champion-icon">${trophySvg}</div><div class="b-champion-copy"><span class="b-champion-kicker">Campione</span><span class="b-champion-name">${ch.name}${isMe ? ' (TU)' : ''}</span></div><img src="${sprites[ch.id].frontUrl}" alt="${ch.name}" />`;
+            } else {
+              championEl.className = 'b-champion is-pending';
+              championEl.innerHTML = `<div class="b-champion-icon">${trophySvg}</div><div class="b-champion-copy"><span class="b-champion-kicker">In palio</span><span class="b-champion-name">Il titolo</span></div>`;
+            }
+            colEl.appendChild(championEl);
+          }
           grid.appendChild(colEl);
         });
 
         const btn = document.getElementById('btnBracketAction');
         const st = document.getElementById('bracketStatusText');
-        if (tournament.champion !== null) {
+        st.className = 'bracket-status arcade-card';
+        if (tournament.champion === tournament.playerCharIdx) {
           st.textContent = 'CAMPIONE!';
+          st.classList.add('is-champion', 'is-player');
+          btn.textContent = 'NUOVO TORNEO';
+        } else if (tournament.champion !== null) {
+          st.textContent = `CAMPIONE · ${ROSTER[tournament.champion].name}`;
+          st.classList.add('is-champion', 'is-cpu');
           btn.textContent = 'NUOVO TORNEO';
         } else if (tournament.playerEliminated) {
           st.textContent = 'ELIMINATO';
-          btn.textContent = 'RIPROVA TORNEO';
+          st.classList.add('is-eliminated');
+          btn.textContent = 'NUOVO TORNEO';
         } else {
           const names = ['QUARTI · FACILE', 'SEMIFINALE · NORMALE', 'FINALE · DIFFICILE'];
           const cta = ['GIOCA QUARTO', 'GIOCA SEMIFINALE', 'GIOCA FINALE'];
           st.textContent = names[tournament.currentRound];
+          st.classList.add('is-active');
           btn.textContent = cta[tournament.currentRound];
         }
       }
@@ -3192,7 +3533,7 @@
         if (mode === 'tournament' && tournament) {
           const roundName = ['Quarti', 'Semifinale', 'Finale'][tournament.currentRound];
           recordTournamentMatch(p1Score, cpuScore);
-          if (tournament.champion !== null) {
+          if (tournament.champion === tournament.playerCharIdx) {
             titleEl.textContent = 'CAMPIONE!';
             titleEl.className = 'modal-title';
             subEl.textContent = `${c1.name} vince il Torneo Dunk Blitz!`;
@@ -3205,7 +3546,9 @@
           } else {
             titleEl.textContent = 'SCONFITTA';
             titleEl.className = 'modal-title defeat';
-            subEl.textContent = `Eliminato in ${roundName} da ${c2.name}.`;
+            const cpuChampion = tournament.champion !== null ? ROSTER[tournament.champion] : null;
+            subEl.textContent = `Eliminato in ${roundName} da ${c2.name}.`
+              + (cpuChampion ? ` ${cpuChampion.name} vince il torneo!` : '');
             primaryBtn.textContent = 'TABELLONE';
           }
         } else {
